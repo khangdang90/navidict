@@ -11,7 +11,7 @@
 - Sửa giao diện, mã, thuật ngữ: tăng `APP_VER` trong `files.js` và số ở dòng `importScripts` trong `sw.js`, nếu quên thì máy người dùng không nhận bản mới.
 - Sửa file nặng (`vendor/`, `data/general.json`): tăng `DATA_VER` và sửa số byte trong `DATA_FILES`.
 - Chạy `node test.js`, phải ra `OK`.
-- Số phiên bản ở chân trang tự lấy từ `APP_VER` (navidict-v16 → v1.16), không cần sửa tay.
+- Số phiên bản ở chân trang tự lấy từ `APP_VER` (navidict-v17 → v1.17), không cần sửa tay.
 - Ngữ pháp nằm trong `data/grammar.json`: `day` là ví dụ đời thường, `ex` là ví dụ hàng hải.
 
 ## Mở app
