@@ -56,7 +56,10 @@
       }
       // Mục chỉ ghi "Số nhiều của...", "Quá khứ của..." thì kèm luôn từ gốc
       const isForm = e => e.meanings.every(([, g]) => g.every(x => /(số nhiều|phân từ|quá khứ|động từ chia|so sánh)/i.test(x)));
-      for (const k of phraseVariants(low)) if (gen.has(k)) { const list = genEntries(k); push(list); if (!list.every(isForm)) break; }
+      for (const k of phraseVariants(low)) if (gen.has(k)) { const list = genEntries(k); push(list);
+        for (const e of list) for (const [, g] of e.meanings) for (const x of g) { const m = isForm(e) && / của ([a-z' -]+?)\.?$/i.exec(x); if (m) push(genEntries(m[1].toLowerCase())); } // children → child, went → go
+        if (!list.every(isForm)) break;
+      }
       return out;
     }
 

@@ -35,6 +35,12 @@
 
 <header id="top">
   <a class="brand" href="#tra"><i class="logo" aria-hidden="true"><svg><use href="#i-lak"/></svg></i><span>NaviDict</span></a>
+  <fieldset id="themes" aria-label="Bộ màu">
+    <label title="Gốc"><input type="radio" name="theme" value="" aria-label="Gốc"><i style="--a:#020617;--b:#F8FAFC;--c:#22C55E"></i></label>
+    <label title="Xanh than – san hô"><input type="radio" name="theme" value="coral" aria-label="Xanh than – san hô"><i style="--a:#002740;--b:#B3DEE9;--c:#FD6A6D"></i></label>
+    <label title="Rượu vang – vàng bơ"><input type="radio" name="theme" value="wine" aria-label="Rượu vang – vàng bơ"><i style="--a:#5A0C20;--b:#FAECD4;--c:#FDC009"></i></label>
+    <label title="Đen – đỏ anh túc"><input type="radio" name="theme" value="poppy" aria-label="Đen – đỏ anh túc"><i style="--a:#070201;--b:#B5DFF5;--c:#E1081F"></i></label>
+  </fieldset>
   <a class="ib" href="#tu" aria-label="Từ của tôi"><svg class="i" aria-hidden="true"><use href="#i-book"/></svg></a>
   <a class="ib" href="#caidat" aria-label="Cài đặt"><svg class="i" aria-hidden="true"><use href="#i-gear"/></svg></a>
 </header>
@@ -102,16 +108,9 @@
 
   <section id="p-caidat" hidden>
     <h1>Cài đặt</h1>
-    <div class="card"><h2>Bộ màu</h2>
-      <fieldset id="themes" aria-label="Bộ màu">
-        <label title="Gốc"><input type="radio" name="theme" value="" aria-label="Gốc"><i style="--a:#020617;--b:#F8FAFC;--c:#22C55E"></i></label>
-        <label title="Xanh than – san hô"><input type="radio" name="theme" value="coral" aria-label="Xanh than – san hô"><i style="--a:#002740;--b:#B3DEE9;--c:#FD6A6D"></i></label>
-        <label title="Rượu vang – vàng bơ"><input type="radio" name="theme" value="wine" aria-label="Rượu vang – vàng bơ"><i style="--a:#5A0C20;--b:#FAECD4;--c:#FDC009"></i></label>
-        <label title="Đen – đỏ anh túc"><input type="radio" name="theme" value="poppy" aria-label="Đen – đỏ anh túc"><i style="--a:#070201;--b:#B5DFF5;--c:#E1081F"></i></label>
-      </fieldset></div>
     <div class="card"><h2>Dữ liệu offline</h2><p id="offT"></p><div class="row"><button id="offB">Tải dữ liệu</button></div></div>
     <div class="card" id="ownerBox" hidden><h2>Chủ app</h2><div class="row"><button id="userCount"></button><button id="sheetEdit" hidden>Đổi link danh sách</button></div></div>
-    <div class="card"><h2>Nguồn dữ liệu</h2><p>Từ điển phổ thông: Wiktionary tiếng Việt qua kaikki.org (CC BY-SA 4.0). Bộ dịch: Mozilla Firefox Translations (MPL 2.0). Đọc ảnh: Tesseract (Apache 2.0). PDF: pdf.js (Apache 2.0).</p></div>
+    <div class="card"><h2>Nguồn dữ liệu</h2><p>Từ điển phổ thông: Wiktionary tiếng Việt qua kaikki.org (CC BY-SA 4.0). Giải nghĩa Anh – Anh: WordNet 3.1, © 2011 Princeton University (<a href="data/WORDNET-LICENSE.txt">giấy phép</a>). Bộ dịch: Mozilla Firefox Translations (MPL 2.0). Đọc ảnh: Tesseract (Apache 2.0). PDF: pdf.js (Apache 2.0).</p></div>
   </section>
   <nav class="chips apps" aria-label="App khác của Khang Dang">
     <a href="https://khangdang90.github.io/celestial-azimuth/" target="_blank" rel="noopener">Sai số la bàn</a>

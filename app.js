@@ -6,7 +6,7 @@ function el(tag, props, ...kids) { const n = Object.assign(document.createElemen
 const link = (w, text) => el('a', { href: '#tra/' + encodeURIComponent(w) }, text);
 
 let mine = json('mine', []);
-let maritime = [], general = null, lookup = Lookup.createLookup({});
+let maritime = [], general = null, extra = {}, english = { s: [], w: {} }, lookup = Lookup.createLookup({});
 const rebuild = () => { lookup = Lookup.createLookup({ user: mine, maritime, general: general || {} }); };
 const SRC = { user: 'Từ của tôi', general: 'Phổ thông' };
 
@@ -22,17 +22,45 @@ function route() {
 }
 
 /* ---------- Tra từ ---------- */
+const head = t => el('h3', {}, t);
+const pairs = l => el('ul', { className: 'ph' }, ...l.map(([en, vi]) => el('li', {}, el('b', { lang: 'en' }, en), vi ? el('span', {}, vi) : '')));
+// Danh sách dài: hiện vài mục đầu, phần còn lại bấm mới mở
+const cut = (l, n, make) => l.length <= n + 1 ? [make(l)] : [make(l.slice(0, n)), el('details', {}, el('summary', {}, `Xem thêm ${l.length - n}`), make(l.slice(n)))];
+const USE = { 'Ngoại động từ': 'cần tân ngữ theo sau', 'Nội động từ': 'không có tân ngữ theo sau' };
+const EPOS = { noun: 'danh từ', verb: 'động từ', adjective: 'tính từ', adverb: 'trạng từ' };
+
+// Từ phổ thông: Anh-Anh (WordNet), ngữ pháp, cụm từ, ví dụ (Wiktionary)
+function more(e) {
+  const out = [], x = extra[e.en] || {}, low = e.en.toLowerCase(), w = english.w[low] || [];
+  const stem = low.length > 4 ? low.slice(0, -1) : low; // chỉ lấy ví dụ có chứa chính từ đang tra
+  if (w.length) out.push(head('Giải nghĩa Anh – Anh'));
+  for (const [pos, ids] of w) {
+    const item = i => { const [d, ...ex] = english.s[i], ok = ex.filter(t => t.toLowerCase().includes(stem)); return el('li', {}, d, ...ok.slice(0, 1).map(t => el('em', {}, t))); };
+    out.push(el('p', { className: 'pos' }, `${pos} (${EPOS[pos]})`), el('div', { lang: 'en' }, ...cut(ids, 3, l => el('ul', {}, ...l.map(item)))));
+  }
+  const use = e.meanings.map(m => m[0]).filter(p => USE[p]).map(p => `${p}: ${USE[p]}.`);
+  if (x.u) use.push('Danh từ thường không đếm được: không thêm a/an, không có số nhiều.');
+  if (x.f || use.length) out.push(head('Ngữ pháp'), ...(x.f ? [el('dl', {}, ...x.f.flatMap(([k, v]) => [el('dt', {}, k), el('dd', { lang: 'en' }, v)]))] : []), ...use.map(t => el('p', {}, t)));
+  if (x.ph) out.push(head('Cụm từ, thành ngữ'), ...cut(x.ph, 5, pairs));
+  if (x.ex) out.push(head('Ví dụ'), ...cut(x.ex, 4, pairs));
+  return out;
+}
 function card(e) {
   const c = el('article', { className: 'card e' });
   const h = el('h2', {}, e.en, e.abbr ? el('small', {}, e.abbr) : '', e.ipa ? el('small', {}, '/' + e.ipa + '/') : '', el('span', { className: 'tag' }, SRC[e.src] || e.group));
   c.append(h);
   if (e.src === 'general') {
     for (const [pos, g] of e.meanings) c.append(el('p', { className: 'pos' }, pos), el('ol', {}, ...g.map(x => el('li', {}, x))));
+    c.append(...more(e));
     return c;
   }
   c.append(el('p', { className: 'vi' }, e.vi));
+  if (e.more && e.more.length) c.append(head('Nghĩa khác, cách gọi khác'), el('ul', {}, ...e.more.map(x => el('li', {}, x))));
   if (e.note) c.append(el('p', {}, e.note));
-  if (e.example) c.append(el('p', { className: 'sub', lang: 'en' }, e.example));
+  if (e.def) c.append(head('Giải nghĩa Anh – Anh'), el('p', { lang: 'en' }, e.def));
+  if (e.pos) c.append(head('Ngữ pháp'), el('p', {}, e.pos));
+  if (e.ph && e.ph.length) c.append(head('Cụm từ thường dùng'), pairs(e.ph));
+  if (e.example) c.append(head('Ví dụ'), pairs([[e.example, e.example_vi || '']]));
   const row = el('div', { className: 'row' });
   row.append(el('a', { className: 'btn', href: '#tu/' + encodeURIComponent(e.en) }, 'Sửa nghĩa'));
   c.append(row);
@@ -59,8 +87,8 @@ function showSearch(group) {
     }
     return box.replaceChildren(el('h2', {}, 'Thuật ngữ theo nhóm'), chips('t', maritime), el('h2', {}, 'Chữ viết tắt theo nhóm'), chips('v', ab));
   }
-  const r = lookup.search(q);
-  if (r.length) return box.replaceChildren(...(lookup.exact(q).length ? [card(r[0]), ...(r.length > 1 ? [list(r.slice(1))] : [])] : [list(r)]));
+  const r = lookup.search(q), n = lookup.exact(q).length; // khớp đúng thì hiện đủ mọi nghĩa, cả hàng hải lẫn phổ thông
+  if (r.length) return box.replaceChildren(...r.slice(0, n).map(card), ...(r.length > n ? [list(r.slice(n))] : []));
   box.replaceChildren(el('div', { className: 'card' }, el('p', {}, `Không tìm thấy "${q}".`), general ? '' : el('p', { className: 'sub' }, 'Từ điển phổ thông chưa tải xong.'),
     el('div', { className: 'row' }, el('a', { className: 'btn', href: '#tu/' + encodeURIComponent(q) }, 'Thêm từ này'), el('button', { onclick: () => { $('src').value = q; location.hash = 'dich'; runTranslate(); } }, 'Dịch như một câu'))));
 }
@@ -262,7 +290,9 @@ gateStart(async () => {
   if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => {}); // xin trình duyệt đừng tự xóa dữ liệu
   await download();
   addEventListener('online', download);
-  try { general = await (await fetch('data/general.json')).json(); rebuild(); if (!$('p-tra').hidden && $('q').value) route(); } catch (e) {}
+  const get = f => fetch(f).then(r => r.json());
+  try { extra = await get('data/extra.json'); english = await get('data/english.json'); } catch (e) {}
+  try { general = await get('data/general.json'); rebuild(); if (!$('p-tra').hidden && $('q').value) route(); } catch (e) {}
 });
 if ('serviceWorker' in navigator) {
   const had = !!navigator.serviceWorker.controller;

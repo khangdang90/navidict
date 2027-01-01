@@ -166,6 +166,12 @@ check('viết tắt: HDG, EBL, VRM tra được; chữ trên núm (SEA, RAIN) kh
   assert.strictEqual(real.isAbbr('RAIN'), false);
   assert.ok(!real.findTerms('HEAVY RAIN AT SEA').some(h => h.entry.label));
 });
+check('dạng bất quy tắc dẫn về từ gốc', () => {
+  const l = createLookup({ general: { children: { m: [['Danh từ', ['Số nhiều của child']]] }, child: { m: [['Danh từ', ['Đứa trẻ.']]] }, went: { m: [['Động từ', ['động từ quá khứ của go.']]] }, go: { m: [['Nội động từ', ['Đi.']]] } } });
+  assert.deepStrictEqual(l.exact('children').map(e => e.en), ['children', 'child']);
+  assert.deepStrictEqual(l.exact('went').map(e => e.en), ['went', 'go']);
+});
+
 check('files.js: file nào cũng có thật, số byte khớp', () => {
   const { APP_FILES, DATA_FILES } = new Function(fs.readFileSync('files.js', 'utf8') + ';return { APP_FILES, DATA_FILES }')();
   APP_FILES.forEach(f => assert.ok(fs.existsSync(f), f));
