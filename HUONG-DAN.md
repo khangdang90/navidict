@@ -8,7 +8,7 @@
 5. Dán link vào `LOG_URL` trong `auth.js` (đã dán, từ bản v11). Sửa `apps-script.gs` thì vào Triển khai → Quản lý tùy chọn triển khai → Sửa → Phiên bản mới, để link không đổi.
 
 ## Khi sửa app
-- Sửa giao diện, mã, thuật ngữ: tăng `APP_VER` trong `files.js`, nếu quên thì máy người dùng không nhận bản mới.
+- Sửa giao diện, mã, thuật ngữ: tăng `APP_VER` trong `files.js` và số ở dòng `importScripts` trong `sw.js`, nếu quên thì máy người dùng không nhận bản mới.
 - Sửa file nặng (`vendor/`, `data/general.json`): tăng `DATA_VER` và sửa số byte trong `DATA_FILES`.
 - Chạy `node test.js`, phải ra `OK`.
 - Số "v1.0" ở chân trang nằm trong `index.html`.

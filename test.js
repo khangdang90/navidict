@@ -173,8 +173,9 @@ check('dạng bất quy tắc dẫn về từ gốc', () => {
 });
 
 check('files.js: file nào cũng có thật, số byte khớp', () => {
-  const { APP_FILES, DATA_FILES } = new Function(fs.readFileSync('files.js', 'utf8') + ';return { APP_FILES, DATA_FILES }')();
+  const { APP_FILES, DATA_FILES, APP_VER } = new Function(fs.readFileSync('files.js', 'utf8') + ';return { APP_FILES, DATA_FILES, APP_VER }')();
   APP_FILES.forEach(f => assert.ok(fs.existsSync(f), f));
+  assert.ok(fs.readFileSync('sw.js', 'utf8').includes(`importScripts('files.js?${APP_VER}')`), 'số bản trong sw.js phải trùng APP_VER');
   DATA_FILES.forEach(([f, n]) => assert.strictEqual(fs.statSync(f).size, n, f));
 });
 

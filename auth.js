@@ -54,42 +54,40 @@ function sendOpens() {
   return sending;
 }
 
-// Số người đã đăng nhập và số lượt mở, chỉ hiện cho chủ app. Link Sheet do chủ app dán, chỉ lưu trên máy này, không ghi vào mã nguồn.
+// Số người đã đăng nhập và số lượt mở ở đầu trang, chỉ hiện cho chủ app; bấm vào mở danh sách.
+// Link Sheet do Apps Script trả về cho máy có khóa chủ app, KHÔNG ghi vào mã nguồn (kho công khai).
 const sheetLink = s => { try { const u = new URL(s); return u.protocol === 'https:' && u.hostname === 'docs.google.com' && u.pathname.startsWith('/spreadsheets/') ? u.href : ''; } catch (e) { return ''; } };
-function askSheet() {
-  const s = prompt('Dán link Google Sheet danh sách người dùng. Link chỉ lưu trên máy này.', sheetLink(store.get('sheet')));
-  if (!s || !s.trim()) return;
-  const u = sheetLink(s.trim());
-  if (!u) return alert('Link không đúng. Cần link Google Sheet, bắt đầu bằng https://docs.google.com');
-  store.set('sheet', u); showUserCount();
-}
 async function showUserCount() {
   countOpen();
   const sent = sendOpens();
   try {
     const a = gateAuth();
     if (!LOG_URL || !a || await sha256(a.email) !== OWNER) return;
-    const el = document.getElementById('userCount');
-    const put = (n, v) => {
-      el.textContent = `${n} người dùng · ${v || 0} lượt mở`;
+    const el = document.getElementById('userCount'), [n, v] = el.querySelectorAll('b'), key = store.get('key');
+    const k = x => x >= 1e4 ? Math.floor(x / 1e3) + 'k' : x;
+    const put = (users, opens) => {
+      n.textContent = k(users); v.textContent = k(opens); v.parentNode.hidden = !+opens;
+      el.title = `${users} người đã đăng nhập, ${opens || 0} lượt mở. Bấm để mở danh sách`;
+      el.setAttribute('aria-label', el.title);
       const u = sheetLink(store.get('sheet'));
-      el.onclick = () => u ? open(u, '_blank', 'noopener') : askSheet();
-      document.getElementById('sheetEdit').hidden = !u;
-      document.getElementById('ownerBox').hidden = false;
+      el.href = u || '#'; el.onclick = u ? null : e => { e.preventDefault(); alert('Chưa lấy được danh sách. Mở lại app khi có mạng.'); };
+      el.hidden = false;
     };
-    document.getElementById('sheetEdit').onclick = askSheet;
     // Chủ app đăng nhập từ trước khi có danh sách thì chưa có khóa: đăng nhập lại một lần để nhận
-    if (!store.get('key')) {
-      el.textContent = 'Đăng nhập lại để xem số người dùng';
-      el.onclick = () => { if (!navigator.onLine) return alert('Cần có mạng để đăng nhập lại.'); store.set('auth', ''); location.reload(); };
-      document.getElementById('ownerBox').hidden = false;
+    if (!key) {
+      n.textContent = 'Đăng nhập lại'; el.title = 'Đăng nhập lại để xem người dùng'; el.hidden = false;
+      el.onclick = e => {
+        e.preventDefault();
+        if (!navigator.onLine) return alert('Cần có mạng để đăng nhập lại.');
+        if (confirm('Đăng nhập lại Google một lần để xem số người dùng và danh sách?')) { store.set('auth', ''); location.reload(); }
+      };
       return;
     }
     put(store.get('userCount') || '?', store.get('visits'));
     if (!navigator.onLine) return;
     await sent; // gửi lượt này xong mới hỏi số, để số đã gồm lượt này
-    const r = JSON.parse(await post({ key: store.get('key') }));
-    if (Number.isFinite(r.users)) { store.set('visits', r.opens || 0); store.set('userCount', r.users); put(r.users, r.opens); }
+    const r = JSON.parse(await post({ key }));
+    if (Number.isFinite(r.users)) { store.set('visits', r.opens || 0); store.set('userCount', r.users); store.set('sheet', r.sheet || ''); put(r.users, r.opens); }
   } catch (e) {} // mất mạng → giữ nguyên
 }
 

@@ -10,8 +10,8 @@ function doPost(e) {
     // App báo số lượt mở → cộng vào tổng (chỉ là con số, không kèm email)
     if (d.opens) return reply(addOpens(d.opens, d.id));
 
-    // App của chủ gửi khóa → trả số lượt truy cập và số người đã đăng nhập (mỗi email tính 1 lần). Người khác không có khóa nên không xem được.
-    if (d.key) return reply(JSON.stringify(d.key === ownerKey() ? { users: countUsers(), opens: Number(PropertiesService.getScriptProperties().getProperty('opens')) } : {}));
+    // App của chủ gửi khóa → trả số lượt truy cập, số người đã đăng nhập (mỗi email tính 1 lần) và link Sheet. Người khác không có khóa nên không xem được.
+    if (d.key) return reply(JSON.stringify(d.key === ownerKey() ? { users: countUsers(), opens: Number(PropertiesService.getScriptProperties().getProperty('opens')), sheet: SpreadsheetApp.getActiveSpreadsheet().getUrl() } : {}));
 
     // Google kiểm tra chữ ký token → chặn người gửi email giả vào Sheet
     const r = UrlFetchApp.fetch('https://oauth2.googleapis.com/tokeninfo?id_token=' + encodeURIComponent(d.credential), { muteHttpExceptions: true });
