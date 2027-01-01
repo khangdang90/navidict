@@ -29,15 +29,45 @@ const cut = (l, n, make) => l.length <= n + 1 ? [make(l)] : [make(l.slice(0, n))
 const USE = { 'Ngoại động từ': 'cần tân ngữ theo sau', 'Nội động từ': 'không có tân ngữ theo sau' };
 const EPOS = { noun: 'danh từ', verb: 'động từ', adjective: 'tính từ', adverb: 'trạng từ' };
 
+// Mục là một dạng của từ khác ("Số nhiều của child"): giải nghĩa ngay tại đây, kèm cách dùng dạng đó
+const FORM = [ // [nhận ra, từ loại tiếng Việt, từ loại WordNet, cách dùng]
+  [/số nhiều/i, /danh từ/i, 'noun', 'Dùng khi nói từ hai trở lên.'],
+  [/ngôi thứ ba số ít/i, /động từ/i, 'verb', 'Dùng với he, she, it hoặc danh từ số ít ở thì hiện tại đơn.'],
+  [/phân từ hiện tại/i, /động từ/i, 'verb', 'Dùng sau be để chỉ việc đang diễn ra, hoặc dùng như danh từ.'],
+  [/quá khứ.* và |quá khứ và/i, /động từ/i, 'verb', 'Dùng cho việc đã xảy ra; cũng dùng sau have/has/had hoặc sau be trong câu bị động.'],
+  [/phân từ quá khứ|quá khứ phân từ|quá khứ hoàn thành/i, /động từ/i, 'verb', 'Dùng sau have/has/had, hoặc sau be trong câu bị động.'],
+  [/quá khứ/i, /động từ/i, 'verb', 'Dùng cho việc đã xảy ra trong quá khứ.'],
+  [/so sánh hơn/i, /tính từ|phó từ/i, 'ad', 'Dùng khi so sánh hai đối tượng, thường đi với than.'],
+  [/so sánh nhất/i, /tính từ|phó từ/i, 'ad', 'Dùng khi so sánh từ ba đối tượng trở lên, thường đi với the.']];
+function formsOf(e) {
+  const out = [];
+  for (const [, g] of e.meanings || []) for (const x of g) {
+    const m = /^(.{3,70}?) của ([a-z' -]+?)\.?$/i.exec(x), f = m && FORM.find(r => r[0].test(m[1]));
+    const base = f && lookup.exact(m[2]).find(b => b.src === 'general' && b.en.toLowerCase() === m[2].toLowerCase());
+    if (!base || base.en === e.en) continue;
+    const ms = base.meanings.filter(([p]) => f[1].test(p));
+    const old = out.find(o => o.base.en === base.en && o.wn === f[2]);
+    if (old) { if (!old.use.includes(f[3])) old.use.push(f[3]); } else out.push({ base: { ...base, meanings: ms.length ? ms : base.meanings }, wn: f[2], use: [f[3]] });
+  }
+  return out;
+}
+// Câu ví dụ có chứa đúng dạng đang tra, tìm trong toàn bộ kho ví dụ
+function exWith(w) {
+  const re = new RegExp('(^|[^a-z])' + w.replace(/[^a-z0-9' -]/gi, '\\$&') + '(?![a-z])', 'i'), out = [];
+  for (const k in extra) for (const p of extra[k].ex || []) if (re.test(p[0]) && !out.some(o => o[0] === p[0]) && out.push(p) > 11) return out;
+  return out;
+}
+
 // Từ phổ thông: Anh-Anh (WordNet), ngữ pháp, cụm từ, ví dụ (Wiktionary)
-function more(e) {
-  const out = [], x = extra[e.en] || {}, low = e.en.toLowerCase(), w = english.w[low] || [];
+function more(e, form) {
+  const out = [], x = { ...extra[e.en] }, low = e.en.toLowerCase(), w = (english.w[low] || []).filter(([p]) => !form || p.startsWith(form.wn));
   const stem = low.length > 4 ? low.slice(0, -1) : low; // chỉ lấy ví dụ có chứa chính từ đang tra
   if (w.length) out.push(head('Giải nghĩa Anh – Anh'));
   for (const [pos, ids] of w) {
     const item = i => { const [d, ...ex] = english.s[i], ok = ex.filter(t => t.toLowerCase().includes(stem)); return el('li', {}, d, ...ok.slice(0, 1).map(t => el('em', {}, t))); };
     out.push(el('p', { className: 'pos' }, `${pos} (${EPOS[pos]})`), el('div', { lang: 'en' }, ...cut(ids, 3, l => el('ul', {}, ...l.map(item)))));
   }
+  if (form) x.ex = null;
   const use = e.meanings.map(m => m[0]).filter(p => USE[p]).map(p => `${p}: ${USE[p]}.`);
   if (x.u) use.push('Danh từ thường không đếm được: không thêm a/an, không có số nhiều.');
   if (x.f || use.length) out.push(head('Ngữ pháp'), ...(x.f ? [el('dl', {}, ...x.f.flatMap(([k, v]) => [el('dt', {}, k), el('dd', { lang: 'en' }, v)]))] : []), ...use.map(t => el('p', {}, t)));
@@ -51,7 +81,14 @@ function card(e) {
   c.append(h);
   if (e.src === 'general') {
     for (const [pos, g] of e.meanings) c.append(el('p', { className: 'pos' }, pos), el('ol', {}, ...g.map(x => el('li', {}, x))));
-    c.append(...more(e));
+    const fs = formsOf(e);
+    for (const f of fs) {
+      c.append(head(`Nghĩa của ${e.en} (từ gốc: ${f.base.en})`), ...f.use.map(t => el('p', { className: 'sub' }, t)));
+      for (const [pos, g] of f.base.meanings) c.append(el('p', { className: 'pos' }, pos), el('ol', {}, ...g.map(x => el('li', {}, x))));
+      c.append(...more(f.base, f));
+    }
+    if (fs.length) { const ex = exWith(e.en); if (ex.length) c.append(head('Ví dụ với ' + e.en), ...cut(ex, 4, pairs)); }
+    else c.append(...more(e));
     return c;
   }
   c.append(el('p', { className: 'vi' }, e.vi));
@@ -66,13 +103,15 @@ function card(e) {
   c.append(row);
   return c;
 }
+// Thẻ của dạng từ đã có đủ nghĩa từ gốc thì không lặp lại thẻ từ gốc
+const cards = es => { const dup = new Set(es.flatMap(e => formsOf(e).map(f => f.base.en))); return es.filter(e => e.src !== 'general' || !dup.has(e.en)).map(card); };
 const brief = e => e.src === 'general' ? e.meanings[0][1][0] : e.vi;
 const list = (es, short) => el('ul', { className: 'list' }, ...es.map(e => el('li', {}, el('a', { href: '#tra/' + encodeURIComponent(e.en) }, short ? e.abbr : e.en + (e.abbr ? ' (' + e.abbr + ')' : ''), el('span', {}, (short ? e.en + ': ' : '') + brief(e))))));
 
 function showWord(w) {
   const hit = lookup.exact(w), box = $('results');
   if (!hit.length) return showSearch();
-  box.replaceChildren(...hit.map(card));
+  box.replaceChildren(...cards(hit));
   const more = lookup.search(w, 14).filter(e => !hit.some(h => h.en === e.en));
   if (more.length) box.append(el('p', { className: 'lb' }, 'Từ liên quan'), list(more));
 }
@@ -88,7 +127,7 @@ function showSearch(group) {
     return box.replaceChildren(el('h2', {}, 'Thuật ngữ theo nhóm'), chips('t', maritime), el('h2', {}, 'Chữ viết tắt theo nhóm'), chips('v', ab));
   }
   const r = lookup.search(q), n = lookup.exact(q).length; // khớp đúng thì hiện đủ mọi nghĩa, cả hàng hải lẫn phổ thông
-  if (r.length) return box.replaceChildren(...r.slice(0, n).map(card), ...(r.length > n ? [list(r.slice(n))] : []));
+  if (r.length) return box.replaceChildren(...cards(r.slice(0, n)), ...(r.length > n ? [list(r.slice(n))] : []));
   box.replaceChildren(el('div', { className: 'card' }, el('p', {}, `Không tìm thấy "${q}".`), general ? '' : el('p', { className: 'sub' }, 'Từ điển phổ thông chưa tải xong.'),
     el('div', { className: 'row' }, el('a', { className: 'btn', href: '#tu/' + encodeURIComponent(q) }, 'Thêm từ này'), el('button', { onclick: () => { $('src').value = q; location.hash = 'dich'; runTranslate(); } }, 'Dịch như một câu'))));
 }
