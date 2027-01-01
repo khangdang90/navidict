@@ -90,14 +90,15 @@
           }
         }
         if (!hit) { // viết tắt: đúng chữ hoa, từ 2 ký tự, và không trùng nghĩa (SF vừa là lực cắt vừa là hệ số xếp hàng)
-          const a = tk[i].t, list = byAbbr.get(a) || [];
-          if (a.length > 1 && new Set(list.map(e => e.vi)).size === 1) hit = { start: tk[i].i, end: tk[i].i + a.length, text: a, entry: list[0], n: 1 };
+          const a = tk[i].t, list = (byAbbr.get(a) || []).filter(e => !e.label);
+          const kilo = a === 'KG' && /\d\s*$/.test(text.slice(0, tk[i].i)); // "500 KG" là ki-lô-gam, không phải chiều cao trọng tâm
+          if (a.length > 1 && !kilo && new Set(list.map(e => e.vi)).size === 1) hit = { start: tk[i].i, end: tk[i].i + a.length, text: a, entry: list[0], n: 1 };
         }
         if (hit) { i += hit.n - 1; delete hit.n; out.push(hit); }
       }
       return out;
     }
-    return { exact, search, findTerms, isAbbr: w => byAbbr.has(w) };
+    return { exact, search, findTerms, isAbbr: w => (byAbbr.get(w) || []).some(e => !e.label) };
   }
   // Giữa các từ trong cụm chỉ được có khoảng trắng hoặc gạch nối (dấu phẩy chỉ khi thuật ngữ gốc có phẩy)
   function gapsOk(text, tk, i, n, e) {

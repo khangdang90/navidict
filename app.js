@@ -1,0 +1,283 @@
+// Giao diện và điều khiển. Dữ liệu người dùng (từ của tôi, mục đã duyệt) chỉ lưu trong máy.
+const $ = id => document.getElementById(id);
+const json = (k, d) => { try { return JSON.parse(store.get(k)) || d; } catch (e) { return d; } };
+// Tạo phần tử bằng textContent, không dùng innerHTML: nội dung dịch, chữ đọc từ ảnh không thể chèn mã vào trang
+function el(tag, props, ...kids) { const n = Object.assign(document.createElement(tag), props); n.append(...kids.filter(k => k != null && k !== '')); return n; }
+const link = (w, text) => el('a', { href: '#tra/' + encodeURIComponent(w) }, text);
+
+let mine = json('mine', []), verified = new Set(json('verified', []));
+let maritime = [], general = null, lookup = Lookup.createLookup({});
+const rebuild = () => { lookup = Lookup.createLookup({ user: mine, maritime, general: general || {} }); };
+const isVer = e => e.verified || verified.has(e.en);
+const SRC = { user: 'Từ của tôi', general: 'Phổ thông' };
+
+/* ---------- Chuyển trang theo địa chỉ #..., nút Back của điện thoại dùng được ---------- */
+function route() {
+  const [p, arg, grp] = location.hash.slice(1).split('/'), page = $('p-' + p) ? p : 'tra';
+  document.querySelectorAll('main > section').forEach(s => { s.hidden = s.id !== 'p-' + page; });
+  document.querySelectorAll('#tabs a, .ib').forEach(a => { a.getAttribute('href') === '#' + page ? a.setAttribute('aria-current', 'page') : a.removeAttribute('aria-current'); });
+  if (page === 'tra') { let w = ''; try { w = decodeURIComponent(arg || ''); } catch (e) {} if (w) { $('q').value = w; showWord(w); } else { if (grp) $('q').value = ''; let g = ''; try { g = decodeURIComponent(grp || ''); } catch (e) {} showSearch(g); } }
+  if (page === 'tu') { if (arg) { let w = ''; try { w = decodeURIComponent(arg); } catch (e) {} fillForm(w); } showMine(); }
+  if (page === 'caidat') showSettings();
+  scrollTo(0, 0);
+}
+
+/* ---------- Tra từ ---------- */
+function card(e) {
+  const c = el('article', { className: 'card e' });
+  const h = el('h2', {}, e.en, e.abbr ? el('small', {}, e.abbr) : '', e.ipa ? el('small', {}, '/' + e.ipa + '/') : '', el('span', { className: 'tag' }, SRC[e.src] || e.group));
+  c.append(h);
+  if (e.src === 'general') {
+    for (const [pos, g] of e.meanings) c.append(el('p', { className: 'pos' }, pos), el('ol', {}, ...g.map(x => el('li', {}, x))));
+    return c;
+  }
+  c.append(el('p', { className: 'vi' }, e.vi));
+  if (e.note) c.append(el('p', {}, e.note));
+  if (e.example) c.append(el('p', { className: 'sub', lang: 'en' }, e.example));
+  const row = el('div', { className: 'row' });
+  if (e.src === 'maritime') {
+    if (isVer(e)) h.append(el('span', { className: 'tag' }, 'Đã duyệt'));
+    else {
+      h.append(el('span', { className: 'tag un' }, 'Chưa kiểm chứng'));
+      row.append(el('button', { onclick: () => { verified.add(e.en); store.set('verified', JSON.stringify([...verified])); const n = card(e); c.replaceWith(n); } }, 'Duyệt nghĩa này'));
+    }
+  }
+  row.append(el('a', { className: 'btn', href: '#tu/' + encodeURIComponent(e.en) }, 'Sửa nghĩa'));
+  c.append(row);
+  return c;
+}
+const brief = e => e.src === 'general' ? e.meanings[0][1][0] : e.vi;
+const list = (es, short) => el('ul', { className: 'list' }, ...es.map(e => el('li', {}, el('a', { href: '#tra/' + encodeURIComponent(e.en) }, short ? e.abbr : e.en + (e.abbr ? ' (' + e.abbr + ')' : ''), el('span', {}, (short ? e.en + ': ' : '') + brief(e))))));
+
+function showWord(w) {
+  const hit = lookup.exact(w), box = $('results');
+  if (!hit.length) return showSearch();
+  box.replaceChildren(...hit.map(card));
+  const more = lookup.search(w, 14).filter(e => !hit.some(h => h.en === e.en));
+  if (more.length) box.append(el('p', { className: 'lb' }, 'Từ liên quan'), list(more));
+}
+function showSearch(group) {
+  const q = $('q').value.trim(), box = $('results');
+  if (!q) { // trang đầu: duyệt theo nhóm
+    const inG = (e, g) => e.group === g || e.also === g, ab = maritime.filter(e => e.abbr).sort((a, b) => a.abbr.localeCompare(b.abbr));
+    const chips = (kind, es) => el('div', { className: 'chips' }, ...[...new Set(es.map(e => e.group))].sort((a, b) => a.localeCompare(b, 'vi')).map(g => el('a', { href: '#tra//' + kind + encodeURIComponent(g) }, g)));
+    if (group) {
+      const g = group.slice(1), short = group[0] === 'v';
+      return box.replaceChildren(el('h2', {}, (short ? 'Viết tắt: ' : '') + g), list((short ? ab : maritime).filter(e => inG(e, g)), short), el('a', { className: 'btn', href: '#tra' }, 'Xem các nhóm khác'));
+    }
+    return box.replaceChildren(el('h2', {}, 'Thuật ngữ theo nhóm'), chips('t', maritime), el('h2', {}, 'Chữ viết tắt theo nhóm'), chips('v', ab));
+  }
+  const r = lookup.search(q);
+  if (r.length) return box.replaceChildren(...(lookup.exact(q).length ? [card(r[0]), ...(r.length > 1 ? [list(r.slice(1))] : [])] : [list(r)]));
+  box.replaceChildren(el('div', { className: 'card' }, el('p', {}, `Không tìm thấy "${q}".`), general ? '' : el('p', { className: 'sub' }, 'Từ điển phổ thông chưa tải xong.'),
+    el('div', { className: 'row' }, el('a', { className: 'btn', href: '#tu/' + encodeURIComponent(q) }, 'Thêm từ này'), el('button', { onclick: () => { $('src').value = q; location.hash = 'dich'; runTranslate(); } }, 'Dịch như một câu'))));
+}
+$('q').addEventListener('input', () => { if (location.hash.includes('/')) history.replaceState(null, '', '#tra'); showSearch(); });
+$('q').addEventListener('keydown', e => { if (e.key === 'Enter' && $('q').value.trim()) { $('q').blur(); location.hash = 'tra/' + encodeURIComponent($('q').value.trim()); } });
+
+/* ---------- Dịch ---------- */
+let job = 0;
+async function runTranslate() {
+  const text = $('src').value.trim(), id = ++job;
+  if (!text) { $('src').focus(); return; }
+  $('go').disabled = true; $('go').textContent = 'Đang dịch…';
+  $('out').hidden = false; $('terms').replaceChildren();
+  $('dst').replaceChildren(el('p', { className: 'sub' }, 'Đang mở bộ dịch…'));
+  try {
+    const found = await Translate.translate(text, lookup, (i, n, seg) => {
+      if (id !== job) return;
+      if (!i) $('dst').replaceChildren();
+      if (seg.length) $('dst').append(el('p', {}, ...seg.map(s => s.term ? link(s.term.en, s.text) : s.text)));
+      if (n > 1) $('go').textContent = `Đang dịch ${i + 1}/${n}…`;
+    }, () => id !== job);
+    if (id !== job || !found) return;
+    if (found.length) $('terms').replaceChildren(el('h2', {}, 'Thuật ngữ trong đoạn này'), list(found));
+  } catch (e) {
+    if (id === job) $('dst').replaceChildren(el('p', { className: 'err' }, navigator.onLine ? 'Không dịch được: ' + e.message : 'Chưa có dữ liệu dịch trong máy. Kết nối mạng rồi vào Cài đặt, bấm Tải dữ liệu.'));
+  } finally { if (id === job) { $('go').disabled = false; $('go').textContent = 'Dịch'; } }
+}
+$('go').onclick = runTranslate;
+$('clear').onclick = () => { job++; $('src').value = ''; $('out').hidden = true; $('go').disabled = false; $('go').textContent = 'Dịch'; $('src').focus(); };
+$('copy').onclick = async () => {
+  try { await navigator.clipboard.writeText([...$('dst').children].map(p => p.textContent).join('\n')); $('copy').textContent = 'Đã chép'; } catch (e) { $('copy').textContent = 'Không chép được'; }
+  setTimeout(() => { $('copy').textContent = 'Chép bản dịch'; }, 2000);
+};
+
+/* ---------- Ảnh và PDF ---------- */
+let pdf = null, pageNo = 1, sel = null, busy = false;
+const cv = $('cv');
+const imgMsg = (s, err) => { $('imgMsg').textContent = s; $('imgMsg').className = err ? 'err' : 'sub'; };
+function setImage(src, w, h) {
+  const k = Math.min(1, 4000 / Math.max(w, h)); // ảnh điện thoại quá lớn: thu lại để khỏi hết bộ nhớ
+  cv.width = Math.round(w * k); cv.height = Math.round(h * k);
+  cv.getContext('2d').drawImage(src, 0, 0, cv.width, cv.height);
+  sel = null; $('box').hidden = true; $('edit').hidden = false; $('ocrOut').hidden = true; setCrop(false);
+}
+async function openFile(f) {
+  if (!f || busy) return;
+  busy = true; imgMsg('Đang mở…');
+  try {
+    if (f.type === 'application/pdf' || /\.pdf$/i.test(f.name)) { pdf = await Ocr.openPdf(f); pageNo = 1; await showPage(); }
+    else { pdf = null; $('pages').hidden = true; const b = await createImageBitmap(f, { imageOrientation: 'from-image' }); setImage(b, b.width, b.height); b.close(); imgMsg('Xoay cho chữ thẳng đứng, khoanh vùng nếu cần, rồi bấm Đọc chữ.'); }
+  } catch (e) { $('edit').hidden = true; imgMsg('Không mở được file này. Ảnh nên là JPG hoặc PNG; PDF không đặt mật khẩu.', true); }
+  busy = false;
+}
+async function showPage() {
+  const { canvas, text } = await Ocr.pdfPage(pdf, pageNo);
+  setImage(canvas, canvas.width, canvas.height);
+  $('pages').hidden = false; $('pg').textContent = `Trang ${pageNo}/${pdf.numPages}`;
+  $('prev').disabled = pageNo <= 1; $('next').disabled = pageNo >= pdf.numPages;
+  if (text) { showOcr(text, 'lấy thẳng từ PDF'); imgMsg('Trang này có sẵn chữ, không cần đọc ảnh.'); } else imgMsg('Trang scan: bấm Đọc chữ.');
+}
+const turn = async d => { if (busy) return; busy = true; pageNo += d; imgMsg('Đang mở trang…'); try { await showPage(); } catch (e) { imgMsg('Không mở được trang này.', true); } busy = false; };
+$('prev').onclick = () => turn(-1); $('next').onclick = () => turn(1);
+for (const id of ['cam', 'file']) $(id).onchange = e => { openFile(e.target.files[0]); e.target.value = ''; };
+$('rot').onclick = () => {
+  if (busy) return;
+  const c = document.createElement('canvas'); c.width = cv.height; c.height = cv.width;
+  const g = c.getContext('2d'); g.translate(c.width, 0); g.rotate(Math.PI / 2); g.drawImage(cv, 0, 0);
+  setImage(c, c.width, c.height);
+};
+function setCrop(on) { $('crop').setAttribute('aria-pressed', on); $('stage').classList.toggle('crop', on); if (!on && !sel) $('box').hidden = true; }
+$('crop').onclick = () => { const on = $('crop').getAttribute('aria-pressed') !== 'true'; if (!on) sel = null; setCrop(on); imgMsg(on ? 'Kéo ngón tay trên ảnh để khoanh phần chữ.' : 'Đọc toàn bộ ảnh.'); };
+// Ảnh nằm giữa canvas (object-fit: contain), nên phải tính lại vị trí thật
+function view() { const r = cv.getBoundingClientRect(), k = Math.min(r.width / cv.width, r.height / cv.height); return { k, x: r.left + (r.width - cv.width * k) / 2, y: r.top + (r.height - cv.height * k) / 2 }; }
+function drawBox() {
+  if (!sel) return;
+  const v = view(), s = $('stage').getBoundingClientRect();
+  Object.assign($('box').style, { left: v.x - s.left + sel.x * v.k + 'px', top: v.y - s.top + sel.y * v.k + 'px', width: sel.w * v.k + 'px', height: sel.h * v.k + 'px' });
+  $('box').hidden = false;
+}
+let from = null;
+const at = e => { const v = view(); return { x: Math.max(0, Math.min(cv.width, (e.clientX - v.x) / v.k)), y: Math.max(0, Math.min(cv.height, (e.clientY - v.y) / v.k)) }; };
+$('stage').onpointerdown = e => { if ($('crop').getAttribute('aria-pressed') !== 'true' || busy) return; from = at(e); $('stage').setPointerCapture(e.pointerId); };
+$('stage').onpointermove = e => { if (!from) return; const p = at(e); sel = { x: Math.min(p.x, from.x), y: Math.min(p.y, from.y), w: Math.abs(p.x - from.x), h: Math.abs(p.y - from.y) }; drawBox(); };
+$('stage').onpointerup = $('stage').onpointercancel = () => { if (from && sel && (sel.w < 12 || sel.h < 12)) { sel = null; $('box').hidden = true; } from = null; };
+addEventListener('resize', drawBox);
+function showOcr(text, note) { $('ocrT').value = text; $('conf').textContent = '(' + note + ')'; $('ocrOut').hidden = false; }
+$('read').onclick = async () => {
+  if (busy) return;
+  busy = true; $('read').disabled = true; imgMsg('Đang mở bộ đọc chữ…');
+  try {
+    const r = await Ocr.read(cv, sel || { x: 0, y: 0, w: cv.width, h: cv.height }, (i, p) => imgMsg(`Đang đọc chữ, lần ${i + 1}: ${Math.round(p * 100)}%`));
+    if (r.text) { showOcr(r.text, `độ tin cậy ${r.confidence}%`); imgMsg(r.confidence < 70 ? 'Ảnh khó đọc, kết quả có thể sai nhiều. Thử khoanh sát phần chữ hoặc chụp lại rõ hơn.' : 'Đã đọc xong.'); }
+    else { $('ocrOut').hidden = true; imgMsg('Không thấy chữ. Thử xoay ảnh, khoanh sát phần chữ hoặc chụp gần hơn.', true); }
+  } catch (e) { imgMsg(navigator.onLine ? 'Không đọc được: ' + e.message : 'Chưa có dữ liệu đọc ảnh trong máy. Kết nối mạng rồi vào Cài đặt, bấm Tải dữ liệu.', true); }
+  busy = false; $('read').disabled = false;
+};
+$('ocrGo').onclick = () => { $('src').value = $('ocrT').value; location.hash = 'dich'; runTranslate(); };
+
+/* ---------- Từ của tôi ---------- */
+const saveMine = () => { const ok = store.set('mine', JSON.stringify(mine)); rebuild(); return ok; };
+function fillForm(w) {
+  const k = Lookup.norm(w), e = mine.find(x => Lookup.norm(x.en) === k) || maritime.find(x => Lookup.norm(x.en) === k) || { en: w };
+  $('fEn').value = e.en; $('fVi').value = e.vi || ''; $('fAb').value = e.abbr || ''; $('fNo').value = e.note || ''; $('fMsg').textContent = '';
+}
+$('form').onsubmit = ev => {
+  ev.preventDefault();
+  const e = { en: $('fEn').value, vi: $('fVi').value, abbr: $('fAb').value, note: $('fNo').value };
+  if (!Lookup.norm(e.en) || !e.vi.trim()) { $('fMsg').textContent = 'Cần có từ tiếng Anh và nghĩa tiếng Việt.'; $('fMsg').className = 'err'; return; }
+  mine = Lookup.mergeUser(mine, [e]);
+  const ok = saveMine();
+  ev.target.reset(); showMine();
+  $('fMsg').textContent = ok ? `Đã lưu "${e.en.trim()}".` : 'Máy hết chỗ lưu, từ này sẽ mất khi đóng app.'; $('fMsg').className = ok ? '' : 'err';
+};
+function showMine() {
+  $('mine').replaceChildren(...(mine.length ? [...mine].sort((a, b) => a.en.localeCompare(b.en)).map(e => el('article', { className: 'card e' },
+    el('h2', {}, e.en, e.abbr ? el('small', {}, e.abbr) : ''), el('p', { className: 'vi' }, e.vi), e.note ? el('p', {}, e.note) : '',
+    el('div', { className: 'row' }, el('button', { onclick: () => { fillForm(e.en); scrollTo(0, 0); $('fVi').focus(); } }, 'Sửa'),
+      el('button', { onclick: () => { if (confirm(`Xóa "${e.en}" khỏi Từ của tôi?`)) { mine = mine.filter(x => x !== e); saveMine(); showMine(); } } }, 'Xóa'))))
+    : [el('p', { className: 'sub' }, 'Chưa có từ nào. Từ bạn thêm được ưu tiên khi tra và khi dịch câu.')]));
+}
+
+/* ---------- Cài đặt ---------- */
+function showSettings() {
+  const t = document.documentElement.dataset.theme || '';
+  document.querySelectorAll('[data-theme-set]').forEach(b => b.setAttribute('aria-pressed', b.dataset.themeSet === t));
+  const left = maritime.filter(e => !isVer(e)).length;
+  $('verT').textContent = `${maritime.length} thuật ngữ, còn ${left} mục chưa duyệt.`;
+  $('verB').hidden = !left;
+  showOffline();
+}
+document.querySelectorAll('[data-theme-set]').forEach(b => { b.onclick = () => { document.documentElement.dataset.theme = b.dataset.themeSet; store.set('theme', b.dataset.themeSet); showSettings(); }; });
+$('verB').onclick = () => { $('q').value = ''; history.pushState(null, '', '#tra'); route(); $('results').replaceChildren(el('h2', {}, 'Chưa duyệt'), list(maritime.filter(e => !isVer(e)))); };
+$('exp').onclick = () => {
+  const a = el('a', { href: URL.createObjectURL(new Blob([JSON.stringify({ app: 'NaviDict', words: mine, verified: [...verified] }, null, 1)], { type: 'application/json' })), download: 'navidict-tu-cua-toi.json' });
+  document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 5000);
+};
+$('imp').onchange = async e => {
+  const f = e.target.files[0]; e.target.value = '';
+  if (!f) return;
+  try {
+    const d = JSON.parse(await f.text()), n = mine.length;
+    mine = Lookup.mergeUser(mine, d.words);
+    if (Array.isArray(d.verified)) { const known = new Set(maritime.map(x => x.en)); d.verified.filter(x => known.has(x)).forEach(x => verified.add(x)); store.set('verified', JSON.stringify([...verified])); }
+    saveMine(); showMine();
+    $('bkMsg').textContent = `Đã nhập. Thêm ${mine.length - n} từ mới, hiện có ${mine.length} từ.`; $('bkMsg').className = '';
+  } catch (err) { $('bkMsg').textContent = 'File này không phải bản sao lưu của NaviDict.'; $('bkMsg').className = 'err'; }
+};
+
+/* ---------- Dữ liệu offline ---------- */
+const MB = n => Math.round(n / 1e6) + ' MB';
+const TOTAL = DATA_FILES.reduce((s, f) => s + f[1], 0);
+let loading = false;
+async function missing() {
+  const c = await caches.open(DATA_VER), out = [];
+  for (const f of DATA_FILES) if (!await c.match(f[0])) out.push(f);
+  return out;
+}
+async function showOffline() {
+  if (!('caches' in window)) { $('offT').textContent = 'Trình duyệt này không lưu offline được.'; $('offB').hidden = true; return; }
+  const m = await missing().catch(() => DATA_FILES);
+  $('offT').textContent = !m.length ? `Đã tải đủ ${MB(TOTAL)}. App dùng được khi không có mạng.` : loading ? 'Đang tải…' : `Còn thiếu ${MB(m.reduce((s, f) => s + f[1], 0))} trong tổng ${MB(TOTAL)}.`;
+  $('offB').hidden = !m.length || loading;
+}
+function bar(text, p, btn, fn) { $('bar').hidden = !text; $('barT').textContent = text || ''; $('barP').hidden = p == null; if (p != null) $('barP').value = p; $('barB').hidden = !btn; $('barB').textContent = btn || ''; $('barB').onclick = fn || null; }
+// Tải từng file, file nào xong thì giữ: rớt mạng giữa chừng, lần sau chỉ tải phần còn thiếu
+async function download() {
+  if (loading || !('caches' in window)) return;
+  loading = true;
+  try {
+    const todo = await missing();
+    if (!todo.length) return;
+    if (!navigator.onLine) return bar('Chưa tải đủ dữ liệu offline. Cần có mạng để tải tiếp.');
+    const c = await caches.open(DATA_VER);
+    let done = TOTAL - todo.reduce((s, f) => s + f[1], 0);
+    for (const [f, size] of todo) {
+      const r = await fetch(f, { cache: 'no-cache' });
+      if (!r.ok) throw new Error(f);
+      const rd = r.body.getReader(), parts = [];
+      let got = 0;
+      for (;;) {
+        const { done: end, value } = await rd.read();
+        if (end) break;
+        parts.push(value); got += value.length;
+        bar(`Đang tải dữ liệu offline: ${MB(done + got)} / ${MB(TOTAL)}`, (done + got) / TOTAL);
+      }
+      if (got !== size) throw new Error(f + ' tải thiếu');
+      await c.put(f, new Response(new Blob(parts), { headers: { 'Content-Type': r.headers.get('Content-Type') || 'application/octet-stream' } }));
+      done += size;
+    }
+    bar('Đã sẵn sàng dùng offline.', null, 'Đóng', () => bar(''));
+  } catch (e) {
+    console.warn(e);
+    bar('Tải dữ liệu offline bị gián đoạn.', null, 'Tải tiếp', download);
+  } finally { loading = false; if (!$('p-caidat').hidden) showOffline(); }
+}
+$('offB').onclick = () => { download(); showOffline(); };
+
+/* ---------- Khởi động ---------- */
+gateStart(async () => {
+  addEventListener('hashchange', route);
+  route();
+  try { maritime = await (await fetch('data/maritime.json')).json(); rebuild(); route(); } catch (e) { bar('Không mở được dữ liệu thuật ngữ. Tải lại trang.'); }
+  if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => {}); // xin trình duyệt đừng tự xóa dữ liệu
+  await download();
+  addEventListener('online', download);
+  try { general = await (await fetch('data/general.json')).json(); rebuild(); if (!$('p-tra').hidden && $('q').value) route(); } catch (e) {}
+});
+if ('serviceWorker' in navigator) {
+  const had = !!navigator.serviceWorker.controller;
+  navigator.serviceWorker.register('sw.js').catch(() => {});
+  navigator.serviceWorker.addEventListener('controllerchange', () => { if (had) bar('Có bản mới.', null, 'Cập nhật', () => location.reload()); });
+}

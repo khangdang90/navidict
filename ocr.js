@@ -39,9 +39,16 @@ const Ocr = (() => {
     const lum = (a, i) => a[i] * .299 + a[i + 1] * .587 + a[i + 2] * .114;
     let bg;
     if (mode === 'paper') {
-      const s = document.createElement('canvas');
-      s.width = Math.max(1, w >> 5); s.height = Math.max(1, h >> 5);
-      s.getContext('2d').drawImage(src, 0, 0, s.width, s.height);
+      // Độ sáng nền = điểm sáng nhất trong mỗi ô 32 px và các ô kề bên, nên nét chữ không làm nền bị tối theo
+      const s = document.createElement('canvas'), sw = s.width = Math.ceil(w / 32), sh = s.height = Math.ceil(h / 32), top = new Float32Array(sw * sh);
+      for (let y = 0; y < h; y += 2) for (let x = 0; x < w; x += 2) { const k = (y >> 5) * sw + (x >> 5), v = lum(d, (y * w + x) * 4); if (v > top[k]) top[k] = v; }
+      const sg = s.getContext('2d'), si = sg.createImageData(sw, sh);
+      for (let y = 0; y < sh; y++) for (let x = 0; x < sw; x++) {
+        let v = 0;
+        for (let j = Math.max(0, y - 1); j <= Math.min(sh - 1, y + 1); j++) for (let i = Math.max(0, x - 1); i <= Math.min(sw - 1, x + 1); i++) v = Math.max(v, top[j * sw + i]);
+        si.data.set([v, v, v, 255], (y * sw + x) * 4);
+      }
+      sg.putImageData(si, 0, 0);
       const b = document.createElement('canvas');
       b.width = w; b.height = h;
       const bx = b.getContext('2d', { willReadFrequently: true });
@@ -61,12 +68,14 @@ const Ocr = (() => {
   // Đọc vùng r của src. Thử cách 1, nếu độ tin cậy thấp thì thử thêm cách cho biển báo, rồi lấy kết quả tốt nhất.
   async function read(src, r, onProgress) {
     const w = await worker(), base = cut(src, r), tries = [['paper', '3'], ['gray', '11'], ['invert', '11']];
-    let best = { text: '', confidence: 0 };
+    let best = { text: '', confidence: 0 }, top = 0;
     for (let i = 0; i < tries.length; i++) {
       report = p => onProgress(i, p);
       await w.setParameters({ tessedit_pageseg_mode: tries[i][1], preserve_interword_spaces: '0' });
       const { data } = await w.recognize(clean(base, tries[i][0]), { rotateAuto: true });
-      if (/[A-Za-z]{2}/.test(data.text) && data.confidence > best.confidence) best = { text: data.text, confidence: data.confidence };
+      // Chấm điểm theo cả độ tin cậy lẫn số chữ: đọc sót nửa trang vẫn có thể báo tin cậy cao. Dưới 40% coi như không đọc được.
+      const score = (data.confidence - 40) * data.text.replace(/\s/g, '').length;
+      if (/[A-Za-z]{2}/.test(data.text) && score > top) { top = score; best = { text: data.text, confidence: data.confidence }; }
       if (best.confidence >= 75) break;
     }
     return { text: tidy(best.text), confidence: Math.round(best.confidence) };

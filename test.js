@@ -161,6 +161,17 @@ check('joinLines và unCaps', () => {
   assert.strictEqual(T.unCaps('GM is ok', () => false), 'GM is ok');
 });
 
+check('viết tắt: HDG, EBL, VRM tra được; chữ trên núm (SEA, RAIN) không coi là viết tắt trong câu', () => {
+  for (const [a, en] of [['HDG', 'heading'], ['EBL', 'electronic bearing line'], ['VRM', 'variable range marker'], ['rain', 'rain clutter control']]) assert.ok(hasEn(real.exact(a), en), a);
+  assert.strictEqual(real.isAbbr('RAIN'), false);
+  assert.ok(!real.findTerms('HEAVY RAIN AT SEA').some(h => h.entry.label));
+});
+check('files.js: file nào cũng có thật, số byte khớp', () => {
+  const { APP_FILES, DATA_FILES } = new Function(fs.readFileSync('files.js', 'utf8') + ';return { APP_FILES, DATA_FILES }')();
+  APP_FILES.forEach(f => assert.ok(fs.existsSync(f), f));
+  DATA_FILES.forEach(([f, n]) => assert.strictEqual(fs.statSync(f).size, n, f));
+});
+
 if (failures.length) {
   for (const failure of failures) console.error(`FAIL ${failure}`);
   console.error(`${failures.length} case(s) failed`);

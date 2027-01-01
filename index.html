@@ -1,0 +1,128 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>NaviDict – Từ điển hàng hải Anh – Việt</title>
+<meta name="description" content="Từ điển Anh – Việt hàng hải, dịch câu, đoạn văn và hình ảnh, chạy offline.">
+<meta name="theme-color" content="#0F766E">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="stylesheet" href="style.css">
+<script>try { document.documentElement.dataset.theme = localStorage.getItem('navidict.theme') || ''; } catch (e) {}</script>
+</head>
+<body class="locked">
+
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="i-search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/></symbol>
+  <symbol id="i-text" viewBox="0 0 24 24"><path d="M4 5h9M8.500 3v2c0 4-2 7-5 8.500M6 9c1 2 3 4 5.500 5M12 21l4.500-11L21 21M13.600 17h5.800"/></symbol>
+  <symbol id="i-cam" viewBox="0 0 24 24"><path d="M3 8h4l2-3h6l2 3h4v11H3z"/><circle cx="12" cy="13" r="3.500"/></symbol>
+  <symbol id="i-book" viewBox="0 0 24 24"><path d="M6 3h13v18H6a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2zM4 18h15M12 7v6M9 10h6"/></symbol>
+  <symbol id="i-gear" viewBox="0 0 24 24"><path d="M4 7h10M18 7h2M4 17h2M10 17h10"/><circle cx="16" cy="7" r="2"/><circle cx="8" cy="17" r="2"/></symbol>
+  <symbol id="i-lak" viewBox="0 0 58 48"><path d="M7 5v37h30V5"/><circle cx="22.500" cy="28" r="6.500"/><path d="M29 21.500v13M37 25l12-20M40.500 19.500 53 42"/></symbol>
+</svg>
+
+<section id="gate" aria-labelledby="gateT">
+  <i class="logo" role="img" aria-label="LAK"><svg><use href="#i-lak"/></svg></i>
+  <h1 id="gateT">NaviDict</h1>
+  <p>Từ điển hàng hải Anh – Việt</p>
+  <p id="gateText"></p>
+  <div id="gateBtn"></div>
+  <p id="gateMsg" role="alert"></p>
+  <p id="gateHint" class="sub"></p>
+</section>
+
+<header id="top">
+  <a class="brand" href="#tra"><i class="logo" aria-hidden="true"><svg><use href="#i-lak"/></svg></i><span>NaviDict</span></a>
+  <a class="ib" href="#tu" aria-label="Từ của tôi"><svg class="i" aria-hidden="true"><use href="#i-book"/></svg></a>
+  <a class="ib" href="#caidat" aria-label="Cài đặt"><svg class="i" aria-hidden="true"><use href="#i-gear"/></svg></a>
+</header>
+
+<div id="bar" role="status" hidden><span id="barT"></span><button id="barB" hidden></button><progress id="barP" max="1" value="0" aria-label="Tiến độ tải dữ liệu offline"></progress></div>
+
+<main>
+  <section id="p-tra" hidden>
+    <h1 class="vh">Tra từ</h1>
+    <label class="search"><svg class="i" aria-hidden="true"><use href="#i-search"/></svg><span class="vh">Từ hoặc chữ viết tắt tiếng Anh</span>
+      <input id="q" type="search" placeholder="Từ tiếng Anh, ví dụ: bilge, GM" autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="search"></label>
+    <div id="results" aria-live="polite"></div>
+  </section>
+
+  <section id="p-dich" hidden>
+    <h1 class="vh">Dịch câu, đoạn văn</h1>
+    <label class="lb" for="src">Tiếng Anh</label>
+    <textarea id="src" rows="7" spellcheck="false" placeholder="Dán hoặc gõ câu, đoạn văn tiếng Anh"></textarea>
+    <div class="row"><button id="go" class="pri">Dịch</button><button id="clear">Xóa</button></div>
+    <div id="out" hidden>
+      <h2 class="lb">Tiếng Việt</h2>
+      <div id="dst" class="card" aria-live="polite"></div>
+      <div class="row"><button id="copy">Chép bản dịch</button></div>
+      <p class="sub">Bản dịch máy chỉ để tham khảo. Việc liên quan an toàn phải đối chiếu bản gốc tiếng Anh. Chữ gạch chân là thuật ngữ lấy từ từ điển.</p>
+      <div id="terms"></div>
+    </div>
+  </section>
+
+  <section id="p-anh" hidden>
+    <h1 class="vh">Dịch từ hình ảnh</h1>
+    <div class="row" id="pick">
+      <label class="btn pri"><svg class="i" aria-hidden="true"><use href="#i-cam"/></svg>Chụp ảnh<input id="cam" type="file" accept="image/*" capture="environment" class="vh"></label>
+      <label class="btn">Chọn ảnh hoặc PDF<input id="file" type="file" accept="image/*,application/pdf" class="vh"></label>
+    </div>
+    <p id="imgMsg" class="sub" role="status">Chọn ảnh màn hình, tài liệu giấy, biển báo hoặc PDF. Ảnh chỉ xử lý trong máy.</p>
+    <div id="edit" hidden>
+      <div class="row" id="pages" hidden><button id="prev" aria-label="Trang trước">‹</button><span id="pg"></span><button id="next" aria-label="Trang sau">›</button></div>
+      <div id="stage"><canvas id="cv"></canvas><div id="box" hidden></div></div>
+      <div class="row"><button id="rot">Xoay 90°</button><button id="crop" aria-pressed="false">Khoanh vùng</button><button id="read" class="pri">Đọc chữ</button></div>
+      <p class="sub" id="cropHint">Biển báo, nhãn: khoanh sát phần chữ để đọc đúng hơn.</p>
+    </div>
+    <div id="ocrOut" hidden>
+      <label class="lb" for="ocrT">Chữ đọc được <span id="conf"></span></label>
+      <textarea id="ocrT" rows="8" spellcheck="false"></textarea>
+      <p class="sub">So với ảnh và sửa chữ đọc sai trước khi dịch, nhất là các con số.</p>
+      <div class="row"><button id="ocrGo" class="pri">Dịch</button></div>
+    </div>
+  </section>
+
+  <section id="p-tu" hidden>
+    <h1>Từ của tôi</h1>
+    <form id="form" class="card" autocomplete="off">
+      <label class="lb" for="fEn">Tiếng Anh</label><input id="fEn" required maxlength="200" autocapitalize="off" spellcheck="false">
+      <label class="lb" for="fVi">Nghĩa tiếng Việt</label><input id="fVi" required maxlength="500">
+      <p class="sub">Khi dịch câu, app lấy phần trước dấu ";" hoặc ",".</p>
+      <label class="lb" for="fAb">Viết tắt (không bắt buộc)</label><input id="fAb" maxlength="20" spellcheck="false">
+      <label class="lb" for="fNo">Ghi chú (không bắt buộc)</label><input id="fNo" maxlength="500">
+      <p id="fMsg" role="status"></p>
+      <div class="row"><button class="pri">Lưu từ</button><button type="reset">Xóa ô nhập</button></div>
+    </form>
+    <div class="card" id="bk"><h2>Chuyển sang máy khác</h2><p>Từ của bạn chỉ lưu trong máy này. Xuất file, gửi sang máy mới rồi bấm Nhập file. File gồm cả các thuật ngữ bạn đã duyệt.</p>
+      <div class="row"><button id="exp">Xuất file</button><label class="btn">Nhập file<input id="imp" type="file" accept="application/json,.json" class="vh"></label></div><p id="bkMsg" role="status"></p></div>
+    <div id="mine"></div>
+  </section>
+
+  <section id="p-caidat" hidden>
+    <h1>Cài đặt</h1>
+    <div class="card"><h2>Giao diện</h2>
+      <div class="row seg" role="group" aria-label="Chế độ màu"><button data-theme-set="">Theo máy</button><button data-theme-set="light">Sáng</button><button data-theme-set="dark">Tối</button></div></div>
+    <div class="card"><h2>Dữ liệu offline</h2><p id="offT"></p><div class="row"><button id="offB">Tải dữ liệu</button></div></div>
+    <div class="card"><h2>Thuật ngữ hàng hải</h2><p id="verT"></p><div class="row"><button id="verB">Xem thuật ngữ chưa duyệt</button></div></div>
+    <div class="card" id="ownerBox" hidden><h2>Chủ app</h2><div class="row"><button id="userCount"></button><button id="sheetEdit" hidden>Đổi link danh sách</button></div></div>
+    <div class="card"><h2>Nguồn dữ liệu</h2><p>Từ điển phổ thông: Wiktionary tiếng Việt qua kaikki.org (CC BY-SA 4.0). Bộ dịch: Mozilla Firefox Translations (MPL 2.0). Đọc ảnh: Tesseract (Apache 2.0). PDF: pdf.js (Apache 2.0).</p></div>
+  </section>
+  <footer>© 2027 Khang Dang &middot; v1.0</footer>
+</main>
+
+<nav id="tabs" aria-label="Chức năng chính">
+  <a href="#tra"><svg class="i" aria-hidden="true"><use href="#i-search"/></svg>Tra từ</a>
+  <a href="#dich"><svg class="i" aria-hidden="true"><use href="#i-text"/></svg>Dịch</a>
+  <a href="#anh"><svg class="i" aria-hidden="true"><use href="#i-cam"/></svg>Ảnh</a>
+</nav>
+
+<script src="files.js"></script>
+<script src="lookup.js"></script>
+<script src="translate.js"></script>
+<script src="ocr.js"></script>
+<script src="auth.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
