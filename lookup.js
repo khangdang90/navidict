@@ -1,7 +1,7 @@
 // Tra từ và tìm thuật ngữ. Không đụng tới giao diện, nên chạy được cả trong trình duyệt lẫn Node (test.js).
 // Thứ tự ưu tiên khi trùng từ: từ người dùng thêm → hàng hải → phổ thông.
 (function (root) {
-  const TOKEN = /[A-Za-z0-9]+(?:\/[A-Z](?![A-Za-z]))?(?:['’][A-Za-z]+)?/g; // "C/O" là một từ, gạch nối tách từ
+  const TOKEN = /[\p{L}\p{N}]+(?:\/[A-Z](?!\p{L}))?(?:['’]\p{L}+)?/gu; // "C/O" là một từ, gạch nối tách từ
   const tokens = s => [...String(s).matchAll(TOKEN)].map(m => ({ t: m[0], i: m.index }));
   const norm = s => tokens(s).map(x => x.t.toLowerCase().replace('’', "'")).join(' ');
 
@@ -54,7 +54,9 @@
         for (const k of keys) { const hit = (byKey.get(k) || []).filter(e => e.src === src); if (hit.length) { push(hit); break; } }
         for (const [a, list] of byAbbr) if (a.toLowerCase() === low) push(list.filter(e => e.src === src));
       }
-      for (const k of phraseVariants(low)) if (gen.has(k)) { push(genEntries(k)); break; }
+      // Mục chỉ ghi "Số nhiều của...", "Quá khứ của..." thì kèm luôn từ gốc
+      const isForm = e => e.meanings.every(([, g]) => g.every(x => /(số nhiều|phân từ|quá khứ|động từ chia|so sánh)/i.test(x)));
+      for (const k of phraseVariants(low)) if (gen.has(k)) { const list = genEntries(k); push(list); if (!list.every(isForm)) break; }
       return out;
     }
 
@@ -95,7 +97,7 @@
       }
       return out;
     }
-    return { exact, search, findTerms };
+    return { exact, search, findTerms, isAbbr: w => byAbbr.has(w) };
   }
   // Giữa các từ trong cụm chỉ được có khoảng trắng hoặc gạch nối (dấu phẩy chỉ khi thuật ngữ gốc có phẩy)
   function gapsOk(text, tk, i, n, e) {
