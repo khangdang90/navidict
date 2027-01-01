@@ -6,7 +6,7 @@ function el(tag, props, ...kids) { const n = Object.assign(document.createElemen
 const link = (w, text) => el('a', { href: '#tra/' + encodeURIComponent(w) }, text);
 
 let mine = json('mine', []);
-let maritime = [], general = null, extra = {}, english = { s: [], w: {} }, lookup = Lookup.createLookup({});
+let maritime = [], grammar = [], general = null, extra = {}, english = { s: [], w: {} }, lookup = Lookup.createLookup({});
 const rebuild = () => { lookup = Lookup.createLookup({ user: mine, maritime, general: general || {} }); };
 const SRC = { user: 'Từ của tôi', general: 'Phổ thông' };
 
@@ -17,6 +17,7 @@ function route() {
   document.querySelectorAll('#tabs a, .ib').forEach(a => { a.getAttribute('href') === '#' + page ? a.setAttribute('aria-current', 'page') : a.removeAttribute('aria-current'); });
   if (page === 'tra') { let w = ''; try { w = decodeURIComponent(arg || ''); } catch (e) {} if (w) { $('q').value = w; showWord(w); } else { if (grp) $('q').value = ''; let g = ''; try { g = decodeURIComponent(grp || ''); } catch (e) {} showSearch(g); } }
   if (page === 'tu') { if (arg) { let w = ''; try { w = decodeURIComponent(arg); } catch (e) {} fillForm(w); } showMine(); }
+  if (page === 'nguphap') { let a = ''; try { a = decodeURIComponent(arg || ''); } catch (e) {} showGrammar(a, grp); }
   if (page === 'caidat') showSettings();
   scrollTo(0, 0);
 }
@@ -140,6 +141,27 @@ function showSearch(group) {
 }
 $('q').addEventListener('input', () => { if (location.hash.includes('/')) history.replaceState(null, '', '#tra'); showSearch(); });
 $('q').addEventListener('keydown', e => { if (e.key === 'Enter' && $('q').value.trim()) { $('q').blur(); location.hash = 'tra/' + encodeURIComponent($('q').value.trim()); } });
+
+/* ---------- Ngữ pháp và cụm từ ---------- */
+// #nguphap: mục lục; #nguphap/<mã>: một cấu trúc; #nguphap/cum: các nhóm cụm từ; #nguphap/cum/<nhóm>: cụm từ của nhóm đó
+function showGrammar(id, grp) {
+  const box = $('gram'), back = el('a', { className: 'btn', href: '#nguphap' }, 'Xem các mục khác');
+  if (id === 'cum') {
+    let g = ''; try { g = decodeURIComponent(grp || ''); } catch (e) {}
+    const has = maritime.filter(e => e.ph && e.ph.length);
+    if (!g) return box.replaceChildren(el('h2', {}, 'Cụm từ hàng hải theo nhóm'), el('div', { className: 'chips' }, ...[...new Set(has.map(e => e.group))].sort((a, b) => a.localeCompare(b, 'vi')).map(x => el('a', { href: '#nguphap/cum/' + encodeURIComponent(x) }, x))), back);
+    back.href = '#nguphap/cum';
+    return box.replaceChildren(el('h2', {}, 'Cụm từ: ' + g), ...has.filter(e => e.group === g).map(e => el('article', { className: 'card e' }, el('h2', {}, link(e.en, e.en)), pairs(e.ph))), back);
+  }
+  const t = grammar.flatMap(g => g.items).find(x => x.id === id);
+  if (t) return box.replaceChildren(el('article', { className: 'card e' }, el('h2', { lang: 'en' }, t.en), el('p', { className: 'vi' }, t.vi),
+    head('Cấu trúc'), el('dl', {}, ...t.form.flatMap(([k, v]) => [el('dt', {}, k), el('dd', {}, v)])),
+    head('Cách dùng'), el('ul', {}, ...t.use.map(x => el('li', {}, x))),
+    ...(t.sign ? [head('Dấu hiệu nhận biết'), el('p', { lang: 'en' }, t.sign)] : []), ...(t.note ? [head('Lưu ý'), el('p', {}, t.note)] : []),
+    head('Ví dụ đời thường'), pairs(t.day), head('Ví dụ hàng hải'), pairs(t.ex)), back);
+  box.replaceChildren(el('div', { className: 'chips' }, el('a', { href: '#nguphap/cum' }, 'Cụm từ hàng hải')),
+    ...grammar.flatMap(g => [el('h2', {}, g.g), el('ul', { className: 'list' }, ...g.items.map(x => el('li', {}, el('a', { href: '#nguphap/' + x.id }, x.vi, el('span', { lang: 'en' }, x.en)))))]));
+}
 
 /* ---------- Dịch ---------- */
 let job = 0;
@@ -335,10 +357,11 @@ async function download() {
 $('offB').onclick = () => { download(); showOffline(); };
 
 /* ---------- Khởi động ---------- */
+$('ver').textContent = 'v1.' + APP_VER.match(/\d+$/)[0]; // số bản tự tăng theo APP_VER
 gateStart(async () => {
   addEventListener('hashchange', route);
   route();
-  try { maritime = await (await fetch('data/maritime.json')).json(); rebuild(); route(); } catch (e) { bar('Không mở được dữ liệu thuật ngữ. Tải lại trang.'); }
+  try { [maritime, grammar] = await Promise.all(['data/maritime.json', 'data/grammar.json'].map(f => fetch(f).then(r => r.json()))); rebuild(); route(); } catch (e) { bar('Không mở được dữ liệu thuật ngữ. Tải lại trang.'); }
   if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => {}); // xin trình duyệt đừng tự xóa dữ liệu
   await download();
   addEventListener('online', download);

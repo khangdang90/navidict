@@ -172,6 +172,11 @@ check('dạng bất quy tắc dẫn về từ gốc', () => {
   assert.deepStrictEqual(l.exact('went').map(e => e.en), ['went', 'go']);
 });
 
+check('ngữ pháp: mục nào cũng có cấu trúc, cách dùng, đủ hai loại ví dụ kèm nghĩa', () => {
+  const all = JSON.parse(fs.readFileSync('data/grammar.json', 'utf8')).flatMap(g => g.items);
+  assert.strictEqual(new Set(all.map(x => x.id)).size, all.length);
+  for (const x of all) { assert.ok(x.en && x.vi && x.form.length && x.use.length && x.day.length > 1 && x.ex.length > 1, x.id); [...x.form, ...x.day, ...x.ex].forEach(p => assert.ok(p.length === 2 && p[0] && p[1], x.id)); }
+});
 check('files.js: file nào cũng có thật, số byte khớp', () => {
   const { APP_FILES, DATA_FILES, APP_VER } = new Function(fs.readFileSync('files.js', 'utf8') + ';return { APP_FILES, DATA_FILES, APP_VER }')();
   APP_FILES.forEach(f => assert.ok(fs.existsSync(f), f));

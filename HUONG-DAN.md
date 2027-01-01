@@ -11,7 +11,8 @@
 - Sửa giao diện, mã, thuật ngữ: tăng `APP_VER` trong `files.js` và số ở dòng `importScripts` trong `sw.js`, nếu quên thì máy người dùng không nhận bản mới.
 - Sửa file nặng (`vendor/`, `data/general.json`): tăng `DATA_VER` và sửa số byte trong `DATA_FILES`.
 - Chạy `node test.js`, phải ra `OK`.
-- Số "v1.0" ở chân trang nằm trong `index.html`.
+- Số phiên bản ở chân trang tự lấy từ `APP_VER` (navidict-v14 → v1.14), không cần sửa tay.
+- Ngữ pháp nằm trong `data/grammar.json`: `day` là ví dụ đời thường, `ex` là ví dụ hàng hải.
 
 ## Mở app
 - Địa chỉ: https://khangdang90.github.io/navidict/ (shortcut trên Desktop mở địa chỉ này).
