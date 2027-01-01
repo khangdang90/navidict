@@ -93,7 +93,7 @@ function gateLoad() {
   s.src = 'https://accounts.google.com/gsi/client'; s.async = true;
   s.onload = () => {
     google.accounts.id.initialize({ client_id: GOOGLE_CLIENT_ID, callback: gateCredential });
-    google.accounts.id.renderButton(document.getElementById('gateBtn'), { theme: 'outline', size: 'large', shape: 'pill', text: 'signin_with', locale: 'vi' });
+    google.accounts.id.renderButton(document.getElementById('gateBtn'), { theme: 'filled_black', size: 'large', shape: 'pill', text: 'signin_with', locale: 'vi' });
   };
   s.onerror = () => gateMsg(GATE.offline);
   document.head.appendChild(s);

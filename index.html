@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>NaviDict – Từ điển hàng hải Anh – Việt</title>
 <meta name="description" content="Từ điển Anh – Việt hàng hải, dịch câu, đoạn văn và hình ảnh, chạy offline.">
-<meta name="theme-color" content="#0F766E">
+<meta name="theme-color" content="#020617">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="icon-180.png">
@@ -102,13 +102,22 @@
 
   <section id="p-caidat" hidden>
     <h1>Cài đặt</h1>
-    <div class="card"><h2>Giao diện</h2>
-      <div class="row seg" role="group" aria-label="Chế độ màu"><button data-theme-set="">Theo máy</button><button data-theme-set="light">Sáng</button><button data-theme-set="dark">Tối</button></div></div>
+    <div class="card"><h2>Bộ màu</h2>
+      <fieldset id="themes" aria-label="Bộ màu">
+        <label title="Gốc"><input type="radio" name="theme" value="" aria-label="Gốc"><i style="--a:#020617;--b:#F8FAFC;--c:#22C55E"></i></label>
+        <label title="Xanh than – san hô"><input type="radio" name="theme" value="coral" aria-label="Xanh than – san hô"><i style="--a:#002740;--b:#B3DEE9;--c:#FD6A6D"></i></label>
+        <label title="Rượu vang – vàng bơ"><input type="radio" name="theme" value="wine" aria-label="Rượu vang – vàng bơ"><i style="--a:#5A0C20;--b:#FAECD4;--c:#FDC009"></i></label>
+        <label title="Đen – đỏ anh túc"><input type="radio" name="theme" value="poppy" aria-label="Đen – đỏ anh túc"><i style="--a:#070201;--b:#B5DFF5;--c:#E1081F"></i></label>
+      </fieldset></div>
     <div class="card"><h2>Dữ liệu offline</h2><p id="offT"></p><div class="row"><button id="offB">Tải dữ liệu</button></div></div>
     <div class="card"><h2>Thuật ngữ hàng hải</h2><p id="verT"></p><div class="row"><button id="verB">Xem thuật ngữ chưa duyệt</button></div></div>
     <div class="card" id="ownerBox" hidden><h2>Chủ app</h2><div class="row"><button id="userCount"></button><button id="sheetEdit" hidden>Đổi link danh sách</button></div></div>
     <div class="card"><h2>Nguồn dữ liệu</h2><p>Từ điển phổ thông: Wiktionary tiếng Việt qua kaikki.org (CC BY-SA 4.0). Bộ dịch: Mozilla Firefox Translations (MPL 2.0). Đọc ảnh: Tesseract (Apache 2.0). PDF: pdf.js (Apache 2.0).</p></div>
   </section>
+  <nav class="chips apps" aria-label="App khác của Khang Dang">
+    <a href="https://khangdang90.github.io/celestial-azimuth/" target="_blank" rel="noopener">Sai số la bàn</a>
+    <a href="https://lak-colreg72.github.io" target="_blank" rel="noopener">COLREG 72</a>
+  </nav>
   <footer>© 2027 Khang Dang &middot; v1.0</footer>
 </main>
 

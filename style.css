@@ -1,12 +1,9 @@
-/* Flat Design theo design-system/navidict/MASTER.md. Teal đậm hơn bảng gốc để chữ trắng trên nút đạt tương phản 4.5:1. */
-:root {
-  --bg: #F0FDFA; --card: #fff; --fg: #134E4A; --fg2: #475569; --line: #B9DDD7; --muted: #E1F1EE;
-  --pri: #0F766E; --onpri: #fff; --acc: #B4410B; --err: #B91C1C; color-scheme: light;
-}
-:root[data-theme="dark"] { --bg: #08191A; --card: #0F2628; --fg: #DDF3EF; --fg2: #9DB8B5; --line: #28484A; --muted: #16363A; --pri: #2DD4BF; --onpri: #042F2E; --acc: #FDA769; --err: #FCA5A5; color-scheme: dark; }
-@media (prefers-color-scheme: dark) {
-  :root:not([data-theme="light"]) { --bg: #08191A; --card: #0F2628; --fg: #DDF3EF; --fg2: #9DB8B5; --line: #28484A; --muted: #16363A; --pri: #2DD4BF; --onpri: #042F2E; --acc: #FDA769; --err: #FCA5A5; color-scheme: dark; }
-}
+/* Bố cục phẳng theo design-system/navidict/MASTER.md, màu lấy theo COLREG 72: bộ mặc định và 3 gam coral, wine, poppy.
+   --pri: nền nút chính và chữ nhấn; --btn: riêng nền nút khi cần khác màu chữ nhấn. */
+:root { color-scheme: dark; --bg: #020617; --card: #0E1223; --muted: #1A1E2F; --line: #334155; --edge: #64748B; --fg: #F8FAFC; --fg2: #A3B1C6; --pri: #22C55E; --btn: var(--pri); --onpri: #0F172A; --acc: #FBBF24; --err: #FF9C9C; }
+:root[data-theme="coral"] { --bg: #002740; --card: #001B2E; --muted: #083350; --line: #2F6482; --edge: #6B9DB5; --fg: #F1FAFD; --fg2: #B3DEE9; --pri: #FD6A6D; --onpri: #001B2E; --acc: #FFD166; }
+:root[data-theme="wine"] { --bg: #24060E; --card: #360A17; --muted: #481021; --line: #7A3346; --edge: #B07584; --fg: #FFF8EC; --fg2: #FAECD4; --pri: #FDC009; --onpri: #3A0614; --acc: #FFB3B3; --err: #FFB3B3; }
+:root[data-theme="poppy"] { --bg: #070201; --card: #160808; --muted: #241213; --line: #5A3438; --edge: #8A6A70; --fg: #F3FAFE; --fg2: #B5DFF5; --pri: #FF6670; --btn: #E1081F; --onpri: #FFF; --acc: #B5DFF5; }
 * { box-sizing: border-box; }
 [hidden] { display: none !important; }
 body { margin: 0; background: var(--bg); color: var(--fg); font: 16px/1.55 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; overflow-wrap: break-word; -webkit-text-size-adjust: 100%; }
@@ -40,17 +37,17 @@ main { max-width: 720px; margin: 0 auto; padding: 16px 16px calc(96px + env(safe
 
 /* Nút, ô nhập */
 button, .btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 46px; padding: 8px 18px; font: inherit; font-weight: 600; color: var(--fg); background: var(--muted); border: 1px solid transparent; border-radius: 10px; cursor: pointer; text-decoration: none; transition: opacity .15s, background-color .15s; touch-action: manipulation; }
-button.pri, .btn.pri { background: var(--pri); color: var(--onpri); }
+button.pri, .btn.pri { background: var(--btn); color: var(--onpri); }
 button[aria-pressed="true"] { background: var(--card); border-color: var(--pri); color: var(--pri); }
 button:active, .btn:active { opacity: .75; }
 button:disabled { opacity: .5; cursor: default; }
 @media (hover: hover) { button:hover:not(:disabled), .btn:hover { opacity: .88; } }
 :focus-visible, .btn:focus-within, .search:focus-within { outline: 3px solid var(--acc); outline-offset: 2px; }
 .search input:focus-visible { outline: none; }
-input, textarea { width: 100%; min-height: 46px; padding: 10px 12px; font: inherit; color: var(--fg); background: var(--card); border: 1px solid var(--fg2); border-radius: 10px; }
+input, textarea { width: 100%; min-height: 46px; padding: 10px 12px; font: inherit; color: var(--fg); background: var(--card); border: 1px solid var(--edge); border-radius: 10px; }
 textarea { resize: vertical; display: block; }
 ::placeholder { color: var(--fg2); opacity: 1; }
-.search { display: flex; align-items: center; gap: 8px; padding-left: 12px; background: var(--card); border: 1px solid var(--fg2); border-radius: 12px; margin-bottom: 14px; }
+.search { display: flex; align-items: center; gap: 8px; padding-left: 12px; background: var(--card); border: 1px solid var(--edge); border-radius: 12px; margin-bottom: 14px; }
 .search input { border: 0; min-height: 52px; font-size: 18px; background: none; padding-left: 0; }
 .lb { display: block; font-size: 15px; font-weight: 600; margin: 10px 0 4px; }
 .row { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin: 12px 0; }
@@ -77,6 +74,14 @@ textarea { resize: vertical; display: block; }
 #dst p { margin: 0 0 .6em; }
 #dst a { color: inherit; text-decoration: underline; text-decoration-color: var(--acc); text-decoration-thickness: 2px; text-underline-offset: 4px; }
 
+/* Chọn bộ màu, giống COLREG 72 */
+#themes { display: flex; flex-wrap: wrap; gap: 8px; border: 0; margin: 0; padding: 0; }
+#themes label { display: grid; place-items: center; width: 48px; height: 48px; cursor: pointer; }
+#themes input { position: absolute; opacity: 0; width: 1px; height: 1px; min-height: 0; padding: 0; }
+#themes i { width: 34px; height: 34px; border-radius: 50%; border: 2px solid var(--edge); background: linear-gradient(135deg, var(--a) 45%, var(--b) 45% 65%, var(--c) 65%); }
+#themes :checked + i { outline: 2px solid var(--fg); outline-offset: 2px; }
+#themes :focus-visible + i { outline: 3px solid var(--acc); outline-offset: 3px; }
+
 /* Ảnh */
 #stage { position: relative; line-height: 0; background: var(--muted); border-radius: 12px; overflow: hidden; }
 #stage canvas { width: 100%; height: auto; max-height: 65vh; object-fit: contain; }
@@ -86,5 +91,8 @@ textarea { resize: vertical; display: block; }
 #bar { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 12px; padding: 8px 16px; background: var(--muted); font-size: 15px; }
 #bar span { flex: 1; min-width: 180px; }
 #bar progress { flex-basis: 100%; width: 100%; height: 6px; accent-color: var(--pri); }
+/* link sang app khác, kiểu viền để không lẫn với các nhóm từ */
+.apps { justify-content: center; margin: 24px 0 0; }
+.apps a { background: none; border: 1px solid var(--edge); }
 footer { text-align: center; font-size: 14px; color: var(--fg2); padding: 12px 0; letter-spacing: .3px; }
 @media (prefers-reduced-motion: reduce) { * { transition: none !important; } }

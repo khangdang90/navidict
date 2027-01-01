@@ -192,14 +192,15 @@ function showMine() {
 
 /* ---------- Cài đặt ---------- */
 function showSettings() {
-  const t = document.documentElement.dataset.theme || '';
-  document.querySelectorAll('[data-theme-set]').forEach(b => b.setAttribute('aria-pressed', b.dataset.themeSet === t));
   const left = maritime.filter(e => !isVer(e)).length;
   $('verT').textContent = `${maritime.length} thuật ngữ, còn ${left} mục chưa duyệt.`;
   $('verB').hidden = !left;
   showOffline();
 }
-document.querySelectorAll('[data-theme-set]').forEach(b => { b.onclick = () => { document.documentElement.dataset.theme = b.dataset.themeSet; store.set('theme', b.dataset.themeSet); showSettings(); }; });
+// Bộ màu; thanh trạng thái điện thoại theo màu nền
+const barColor = () => { document.querySelector('meta[name=theme-color]').content = getComputedStyle(document.documentElement).getPropertyValue('--bg').trim(); };
+document.querySelectorAll('#themes input').forEach(e => { e.checked = e.value === (document.documentElement.dataset.theme || ''); e.onchange = () => { document.documentElement.dataset.theme = e.value; store.set('theme', e.value); barColor(); }; });
+barColor();
 $('verB').onclick = () => { $('q').value = ''; history.pushState(null, '', '#tra'); route(); $('results').replaceChildren(el('h2', {}, 'Chưa duyệt'), list(maritime.filter(e => !isVer(e)))); };
 $('exp').onclick = () => {
   const a = el('a', { href: URL.createObjectURL(new Blob([JSON.stringify({ app: 'NaviDict', words: mine, verified: [...verified] }, null, 1)], { type: 'application/json' })), download: 'navidict-tu-cua-toi.json' });
