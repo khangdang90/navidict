@@ -348,6 +348,8 @@ gateStart(async () => {
 });
 if ('serviceWorker' in navigator) {
   const had = !!navigator.serviceWorker.controller;
-  navigator.serviceWorker.register('sw.js').catch(() => {});
+  navigator.serviceWorker.register('sw.js')
+    .then(r => document.addEventListener('visibilitychange', () => { if (!document.hidden) r.update().catch(() => {}); })) // iPhone giữ app chạy nền lâu: mở lại thì hỏi bản mới
+    .catch(() => {});
   navigator.serviceWorker.addEventListener('controllerchange', () => { if (had) bar('Có bản mới.', null, 'Cập nhật', () => location.reload()); });
 }
