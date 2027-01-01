@@ -3,7 +3,7 @@
    Chỉ gửi đi: thông tin đăng nhập và số lượt mở. Từ tra, văn bản, ảnh KHÔNG gửi.
    LOG_URL: link Web app của apps-script.gs. Rỗng = không ghi danh sách và không đếm lượt. */
 const GOOGLE_CLIENT_ID = '496068483901-6vqjrtcr1usct0q08d4fh3fkqdhsgqut.apps.googleusercontent.com';
-const LOG_URL = '';
+const LOG_URL = 'https://script.google.com/macros/s/AKfycbxXAcuANL3zudycE6URNWQQNVq_rdxJw5Lomw0itD_NTD6HyPJCP3c0qtlNZJ-vkOg/exec';
 const OWNER = '11efa95936cd3f2b2821348c68d6236cf953e54af2790244a3f3e431c7590e8d'; // SHA-256 email chủ app: chỉ email này thấy số người dùng
 const store = {
   get(k) { try { return localStorage.getItem('navidict.' + k); } catch (e) { return null; } },
@@ -78,8 +78,15 @@ async function showUserCount() {
       document.getElementById('ownerBox').hidden = false;
     };
     document.getElementById('sheetEdit').onclick = askSheet;
+    // Chủ app đăng nhập từ trước khi có danh sách thì chưa có khóa: đăng nhập lại một lần để nhận
+    if (!store.get('key')) {
+      el.textContent = 'Đăng nhập lại để xem số người dùng';
+      el.onclick = () => { if (!navigator.onLine) return alert('Cần có mạng để đăng nhập lại.'); store.set('auth', ''); location.reload(); };
+      document.getElementById('ownerBox').hidden = false;
+      return;
+    }
     put(store.get('userCount') || '?', store.get('visits'));
-    if (!navigator.onLine || !store.get('key')) return;
+    if (!navigator.onLine) return;
     await sent; // gửi lượt này xong mới hỏi số, để số đã gồm lượt này
     const r = JSON.parse(await post({ key: store.get('key') }));
     if (Number.isFinite(r.users)) { store.set('visits', r.opens || 0); store.set('userCount', r.users); put(r.users, r.opens); }

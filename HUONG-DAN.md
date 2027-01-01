@@ -5,7 +5,7 @@
 2. Xóa mã có sẵn, dán toàn bộ nội dung `apps-script.gs`, bấm Lưu.
 3. Triển khai → Tùy chọn triển khai mới → loại **Ứng dụng web**. Thực thi bằng: **Tôi**. Người có quyền truy cập: **Bất kỳ ai**.
 4. Cấp quyền khi Google hỏi, rồi chép link kết thúc bằng `/exec`.
-5. Dán link vào `LOG_URL` trong `auth.js`. Khi để trống, đăng nhập vẫn chạy nhưng không ghi danh sách.
+5. Dán link vào `LOG_URL` trong `auth.js` (đã dán, từ bản v11). Sửa `apps-script.gs` thì vào Triển khai → Quản lý tùy chọn triển khai → Sửa → Phiên bản mới, để link không đổi.
 
 ## Khi sửa app
 - Sửa giao diện, mã, thuật ngữ: tăng `APP_VER` trong `files.js`, nếu quên thì máy người dùng không nhận bản mới.

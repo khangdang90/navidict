@@ -1,7 +1,7 @@
 // Danh sách file để chạy offline. Dùng chung cho sw.js và app.js.
 // Thêm file mới vào DATA_FILES thì giữ nguyên DATA_VER: máy đã cài chỉ tải phần còn thiếu.
 // Sửa file trong APP_FILES → tăng APP_VER. Sửa file trong DATA_FILES → tăng DATA_VER (máy người dùng sẽ tải lại khoảng 75 MB).
-const APP_VER = 'navidict-v10';
+const APP_VER = 'navidict-v11';
 const DATA_VER = 'navidict-data-1';
 const APP_FILES = ['./', './index.html', './style.css', './lucian.css', './lucian.js', './files.js', './lookup.js', './translate.js', './ocr.js', './auth.js', './app.js', './data/maritime.json', './data/WORDNET-LICENSE.txt', './data/LUCIAN-LICENSE.txt', './manifest.webmanifest', './icon.svg', './icon-180.png', './icon-192.png', './icon-512.png'];
 // [file, số byte] — số byte để vẽ thanh tiến độ
