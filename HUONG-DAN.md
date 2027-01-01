@@ -13,5 +13,7 @@
 - Chạy `node test.js`, phải ra `OK`.
 - Số "v1.0" ở chân trang nằm trong `index.html`.
 
-## Mở trên máy tính
-Bấm shortcut NaviDict trên Desktop (chạy `tools/mo-navidict.ps1`).
+## Mở app
+- Địa chỉ: https://khangdang90.github.io/navidict/ (shortcut trên Desktop mở địa chỉ này).
+- Đẩy lên nhánh `main` là app trên mạng đổi ngay.
+- `tools/mo-navidict.ps1` chạy bản trên máy để thử khi sửa app. Muốn đăng nhập ở bản này phải thêm `http://localhost` và `http://localhost:8123` vào Client ID trong Google Cloud.
