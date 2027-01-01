@@ -11,5 +11,6 @@
 | `data/extra.json` | Cùng bản trích Wiktionary trên, xử lý bằng `tools/build_extra.py`; bảng bất quy tắc ghi thêm tay | CC BY-SA 4.0 |
 | `data/english.json` | Princeton WordNet 3.1 (npm `wordnet-db` 3.1.14), xử lý bằng `tools/build_english.py` | WordNet License, xem `data/WORDNET-LICENSE.txt` |
 | `data/maritime.json` | Soạn riêng cho NaviDict; khoảng một nửa số mục đã đối chiếu cách gọi với nguồn tiếng Việt trên mạng, phần còn lại thì chưa. Định nghĩa và ví dụ tự viết | – |
+| `lucian.css`, `lucian.js` | Lucian UX/UI Prompt #008, #092, #435, #439 (lucianlabs.dev), đã chỉnh cho NaviDict | MIT, xem `data/LUCIAN-LICENSE.txt` |
 
 Các file trong `vendor/` giữ nguyên bản, không sửa (chỉ đổi tên file mô hình).

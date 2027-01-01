@@ -128,8 +128,15 @@ function showSearch(group) {
   }
   const r = lookup.search(q), n = lookup.exact(q).length; // khớp đúng thì hiện đủ mọi nghĩa, cả hàng hải lẫn phổ thông
   if (r.length) return box.replaceChildren(...cards(r.slice(0, n)), ...(r.length > n ? [list(r.slice(n))] : []));
-  box.replaceChildren(el('div', { className: 'card' }, el('p', {}, `Không tìm thấy "${q}".`), general ? '' : el('p', { className: 'sub' }, 'Từ điển phổ thông chưa tải xong.'),
-    el('div', { className: 'row' }, el('a', { className: 'btn', href: '#tu/' + encodeURIComponent(q) }, 'Thêm từ này'), el('button', { onclick: () => { $('src').value = q; location.hash = 'dich'; runTranslate(); } }, 'Dịch như một câu'))));
+  // Gõ tiếp mà vẫn không thấy thì chỉ đổi chữ, không vẽ lại để hình không giật
+  if (!box.querySelector('.u092-none')) {
+    box.replaceChildren($('emptyT').content.cloneNode(true));
+    const [tr, add] = box.querySelectorAll('.u092-sg'), cur = () => $('q').value.trim();
+    tr.onclick = () => { $('src').value = cur(); location.hash = 'dich'; runTranslate(); };
+    add.onclick = () => { location.hash = 'tu/' + encodeURIComponent(cur()); };
+  }
+  box.querySelector('.u092-nt').textContent = `Không tìm thấy "${q}"`;
+  box.querySelector('.u092-ns').textContent = general ? 'Kiểm tra lại chính tả, hoặc thử cách dưới đây' : 'Từ điển phổ thông chưa tải xong.';
 }
 $('q').addEventListener('input', () => { if (location.hash.includes('/')) history.replaceState(null, '', '#tra'); showSearch(); });
 $('q').addEventListener('keydown', e => { if (e.key === 'Enter' && $('q').value.trim()) { $('q').blur(); location.hash = 'tra/' + encodeURIComponent($('q').value.trim()); } });
@@ -141,7 +148,7 @@ async function runTranslate() {
   if (!text) { $('src').focus(); return; }
   $('go').disabled = true; $('go').textContent = 'Đang dịch…';
   $('out').hidden = false; $('terms').replaceChildren();
-  $('dst').replaceChildren(el('p', { className: 'sub' }, 'Đang mở bộ dịch…'));
+  $('dst').replaceChildren(el('div', { className: 'u439-sk' }, el('span', { className: 'sub' }, 'Đang mở bộ dịch…'), el('i', { className: 'b' }), el('i', { className: 'c' })));
   try {
     const found = await Translate.translate(text, lookup, (i, n, seg) => {
       if (id !== job) return;
@@ -157,9 +164,12 @@ async function runTranslate() {
 }
 $('go').onclick = runTranslate;
 $('clear').onclick = () => { job++; $('src').value = ''; $('out').hidden = true; $('go').disabled = false; $('go').textContent = 'Dịch'; $('src').focus(); };
+let copyTimer;
 $('copy').onclick = async () => {
-  try { await navigator.clipboard.writeText([...$('dst').children].map(p => p.textContent).join('\n')); $('copy').textContent = 'Đã chép'; } catch (e) { $('copy').textContent = 'Không chép được'; }
-  setTimeout(() => { $('copy').textContent = 'Chép bản dịch'; }, 2000);
+  const box = $('copyBox');
+  clearTimeout(copyTimer); box.classList.remove('is-copied'); void box.offsetWidth;
+  try { await navigator.clipboard.writeText([...$('dst').children].map(p => p.textContent).join('\n')); box.classList.add('is-copied'); $('copyTip').textContent = 'Đã chép'; } catch (e) { $('copyT').textContent = 'Không chép được'; }
+  copyTimer = setTimeout(() => { box.classList.remove('is-copied'); $('copyTip').textContent = ''; $('copyT').textContent = 'Chép bản dịch'; }, 1800);
 };
 
 /* ---------- Ảnh và PDF ---------- */
@@ -239,13 +249,14 @@ $('form').onsubmit = ev => {
   mine = Lookup.mergeUser(mine, [e]);
   const ok = saveMine();
   ev.target.reset(); showMine();
-  $('fMsg').textContent = ok ? `Đã lưu "${e.en.trim()}".` : 'Máy hết chỗ lưu, từ này sẽ mất khi đóng app.'; $('fMsg').className = ok ? '' : 'err';
+  $('fMsg').textContent = ok ? '' : 'Máy hết chỗ lưu, từ này sẽ mất khi đóng app.'; $('fMsg').className = ok ? '' : 'err';
+  if (ok) toast(`Đã lưu "${e.en.trim()}"`);
 };
 function showMine() {
   $('mine').replaceChildren(...(mine.length ? [...mine].sort((a, b) => a.en.localeCompare(b.en)).map(e => el('article', { className: 'card e' },
     el('h2', {}, e.en, e.abbr ? el('small', {}, e.abbr) : ''), el('p', { className: 'vi' }, e.vi), e.note ? el('p', {}, e.note) : '',
     el('div', { className: 'row' }, el('button', { onclick: () => { fillForm(e.en); scrollTo(0, 0); $('fVi').focus(); } }, 'Sửa'),
-      el('button', { onclick: () => { if (confirm(`Xóa "${e.en}" khỏi Từ của tôi?`)) { mine = mine.filter(x => x !== e); saveMine(); showMine(); } } }, 'Xóa'))))
+      el('button', { onclick: () => { if (confirm(`Xóa "${e.en}" khỏi Từ của tôi?`)) { mine = mine.filter(x => x !== e); saveMine(); showMine(); toast(`Đã xóa "${e.en}"`, () => { mine = Lookup.mergeUser(mine, [e]); saveMine(); showMine(); }); } } }, 'Xóa'))))
     : [el('p', { className: 'sub' }, 'Chưa có từ nào. Từ bạn thêm được ưu tiên khi tra và khi dịch câu.')]));
 }
 

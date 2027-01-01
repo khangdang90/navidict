@@ -10,6 +10,7 @@
 <link rel="icon" href="icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="icon-180.png">
 <link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="lucian.css">
 <script>try { document.documentElement.dataset.theme = localStorage.getItem('navidict.theme') || ''; document.documentElement.classList.toggle('noglass', localStorage.getItem('navidict.glass') === 'off'); } catch (e) {}</script>
 </head>
 <body class="locked">
@@ -62,8 +63,10 @@
     <div class="row"><button id="go" class="pri">Dịch</button><button id="clear">Xóa</button></div>
     <div id="out" hidden>
       <h2 class="lb">Tiếng Việt</h2>
-      <div id="dst" class="card" aria-live="polite"></div>
-      <div class="row"><button id="copy">Chép bản dịch</button></div>
+      <div class="u008" id="copyBox">
+        <div class="card u008-code"><div id="dst" class="u439-real" aria-live="polite"></div></div>
+        <div class="row"><button id="copy" class="u008-btn"><span class="u008-ic" aria-hidden="true"><svg class="u008-cp" viewBox="0 0 24 24"><rect x="8.500" y="8.500" width="11" height="11" rx="2.500"/><path d="M15.500 8.500V6.500a2 2 0 0 0-2-2h-7a2 2 0 0 0-2 2v7a2 2 0 0 0 2 2h2"/></svg><svg class="u008-ok" viewBox="0 0 24 24"><path d="M5.500 12.500l4.200 4.200L18.500 8"/></svg></span><span id="copyT">Chép bản dịch</span><span id="copyTip" class="u008-tip" role="status"></span></button></div>
+      </div>
       <p class="sub">Bản dịch máy chỉ để tham khảo. Việc liên quan an toàn phải đối chiếu bản gốc tiếng Anh. Chữ gạch chân là thuật ngữ lấy từ từ điển.</p>
       <div id="terms"></div>
     </div>
@@ -111,7 +114,7 @@
     <div class="card"><h2>Giao diện</h2><label class="sw"><input id="glass" type="checkbox" role="switch"><i></i>Hiệu ứng kính</label></div>
     <div class="card"><h2>Dữ liệu offline</h2><p id="offT"></p><div class="row"><button id="offB">Tải dữ liệu</button></div></div>
     <div class="card" id="ownerBox" hidden><h2>Chủ app</h2><div class="row"><button id="userCount"></button><button id="sheetEdit" hidden>Đổi link danh sách</button></div></div>
-    <div class="card"><h2>Nguồn dữ liệu</h2><p>Từ điển phổ thông: Wiktionary tiếng Việt qua kaikki.org (CC BY-SA 4.0). Giải nghĩa Anh – Anh: WordNet 3.1, © 2011 Princeton University (<a href="data/WORDNET-LICENSE.txt">giấy phép</a>). Bộ dịch: Mozilla Firefox Translations (MPL 2.0). Đọc ảnh: Tesseract (Apache 2.0). PDF: pdf.js (Apache 2.0).</p></div>
+    <div class="card"><h2>Nguồn dữ liệu</h2><p>Từ điển phổ thông: Wiktionary tiếng Việt qua kaikki.org (CC BY-SA 4.0). Giải nghĩa Anh – Anh: WordNet 3.1, © 2011 Princeton University (<a href="data/WORDNET-LICENSE.txt">giấy phép</a>). Bộ dịch: Mozilla Firefox Translations (MPL 2.0). Đọc ảnh: Tesseract (Apache 2.0). PDF: pdf.js (Apache 2.0). Một số hiệu ứng: Lucian UX/UI (<a href="data/LUCIAN-LICENSE.txt">MIT</a>).</p></div>
   </section>
   <aside class="apps" aria-labelledby="appsT">
     <h2 id="appsT">More apps by Khang Dang</h2>
@@ -130,11 +133,16 @@
   <a href="#anh"><svg class="i" aria-hidden="true"><use href="#i-cam"/></svg>Ảnh</a>
 </nav>
 
+<section id="toasts" class="u435-rg" role="status" aria-label="Thông báo"></section>
+<template id="toastT"><div class="u435-t"><span class="u435-ic" aria-hidden="true"><span class="ok"><svg viewBox="0 0 24 24"><path d="m6 12.500 4 4 8-9"/></svg></span><span class="bk"><svg viewBox="0 0 24 24"><path d="M9 14 4.500 9.500 9 5"/><path d="M4.500 9.500h9a5.500 5.500 0 0 1 0 11H11"/></svg></span></span><span class="u435-tx"><b></b><b aria-hidden="true">Đã hoàn tác</b></span><button type="button" class="u435-un">Hoàn tác</button><button type="button" class="u435-x" aria-label="Đóng thông báo"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></button><span class="u435-pb" aria-hidden="true"></span></div></template>
+<template id="emptyT"><div class="u092-none"><div class="u092-art" aria-hidden="true"><svg viewBox="0 0 150 92"><path class="u092-shelf" d="M8 30h134M8 56h134M8 82h134"/><g class="u092-lens"><circle cx="34" cy="38" r="20"/><path class="gl" d="M24 30a12 12 0 0 1 8-5"/><path d="M48 52l14 14"/></g></svg></div><p class="u092-nt"></p><p class="u092-ns"></p><div class="u092-sgs"><button type="button" class="u092-sg" style="--i:0"><span>Dịch như một câu</span><svg viewBox="0 0 15 15" aria-hidden="true"><path d="M3 7.5h9M8.500 4l3.500 3.500L8.500 11"/></svg></button><button type="button" class="u092-sg" style="--i:1"><span>Thêm vào Từ của tôi</span><svg viewBox="0 0 15 15" aria-hidden="true"><path d="M3 7.5h9M8.500 4l3.500 3.500L8.500 11"/></svg></button></div></div></template>
+
 <script src="files.js"></script>
 <script src="lookup.js"></script>
 <script src="translate.js"></script>
 <script src="ocr.js"></script>
 <script src="auth.js"></script>
+<script src="lucian.js"></script>
 <script src="app.js"></script>
 </body>
 </html>
