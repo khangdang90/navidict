@@ -124,6 +124,7 @@ textarea { resize: vertical; display: block; }
 .apps div { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin: 12px 0 0; }
 .apps a { display: grid; align-content: center; min-height: 64px; padding: 10px; border: 1px solid var(--edge); border-radius: 12px; background: var(--card); color: var(--fg); text-decoration: none; }
 .apps span { font-size: 14px; color: var(--fg2); }
+.apps a:last-child:nth-child(odd) { grid-column: 1 / -1; } /* số app lẻ: ô cuối chiếm cả hàng */
 footer { text-align: center; font-size: 14px; color: var(--fg2); padding: 12px 0; letter-spacing: .3px; }
 
 /* Công tắc trong Cài đặt */
