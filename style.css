@@ -1,4 +1,4 @@
-/* Bố cục phẳng (quy tắc ở README.md), màu lấy theo COLREG 72: bộ mặc định và 3 gam coral, wine, poppy.
+/* Bố cục phẳng (quy tắc ở CLAUDE.md), màu lấy theo COLREG 72: bộ mặc định và 3 gam coral, wine, poppy.
    --pri: nền nút chính và chữ nhấn; --btn: riêng nền nút khi cần khác màu chữ nhấn. */
 :root { color-scheme: dark; --bg: #020617; --card: #0E1223; --muted: #1A1E2F; --line: #334155; --edge: #64748B; --fg: #F8FAFC; --fg2: #A3B1C6; --pri: #22C55E; --btn: var(--pri); --onpri: #0F172A; --acc: #FBBF24; --err: #FF9C9C; }
 :root[data-theme="coral"] { --bg: #002740; --card: #001B2E; --muted: #083350; --line: #2F6482; --edge: #6B9DB5; --fg: #F1FAFD; --fg2: #B3DEE9; --pri: #FD6A6D; --onpri: #001B2E; --acc: #FFD166; }
