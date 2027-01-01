@@ -10,6 +10,6 @@
 | `data/general.json` | Wiktionary tiếng Việt, bản trích của kaikki.org, xử lý bằng `tools/build_dict.py` | CC BY-SA 4.0 |
 | `data/extra.json` | Cùng bản trích Wiktionary trên, xử lý bằng `tools/build_extra.py`; bảng bất quy tắc ghi thêm tay | CC BY-SA 4.0 |
 | `data/english.json` | Princeton WordNet 3.1 (npm `wordnet-db` 3.1.14), xử lý bằng `tools/build_english.py` | WordNet License, xem `data/WORDNET-LICENSE.txt` |
-| `data/maritime.json` | Soạn riêng cho NaviDict, chưa đối chiếu với tài liệu gốc | – |
+| `data/maritime.json` | Soạn riêng cho NaviDict; khoảng một nửa số mục đã đối chiếu cách gọi với nguồn tiếng Việt trên mạng, phần còn lại thì chưa. Định nghĩa và ví dụ tự viết | – |
 
 Các file trong `vendor/` giữ nguyên bản, không sửa (chỉ đổi tên file mô hình).

@@ -102,7 +102,10 @@ textarea { resize: vertical; display: block; }
 #bar span { flex: 1; min-width: 180px; }
 #bar progress { flex-basis: 100%; width: 100%; height: 6px; accent-color: var(--pri); }
 /* link sang app khác, kiểu viền để không lẫn với các nhóm từ */
-.apps { justify-content: center; margin: 24px 0 0; }
-.apps a { background: none; border: 1px solid var(--edge); }
+.apps { margin: 48px 0 0; padding: 24px 0 0; border-top: 2px solid var(--edge); text-align: center; }
+.apps h2 { margin: 0; }
+.apps div { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin: 12px 0 0; }
+.apps a { display: grid; align-content: center; min-height: 64px; padding: 10px; border: 1px solid var(--edge); border-radius: 12px; background: var(--card); color: var(--fg); text-decoration: none; }
+.apps span { font-size: 14px; color: var(--fg2); }
 footer { text-align: center; font-size: 14px; color: var(--fg2); padding: 12px 0; letter-spacing: .3px; }
 @media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
