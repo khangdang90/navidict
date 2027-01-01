@@ -1,6 +1,6 @@
 // Danh sách file để chạy offline. Dùng chung cho sw.js và app.js.
 // Sửa file trong APP_FILES → tăng APP_VER. Sửa file trong DATA_FILES → tăng DATA_VER (máy người dùng sẽ tải lại khoảng 64 MB).
-const APP_VER = 'navidict-v2';
+const APP_VER = 'navidict-v3';
 const DATA_VER = 'navidict-data-1';
 const APP_FILES = ['./', './index.html', './style.css', './files.js', './lookup.js', './translate.js', './ocr.js', './auth.js', './app.js', './data/maritime.json', './manifest.webmanifest', './icon.svg', './icon-180.png', './icon-192.png', './icon-512.png'];
 // [file, số byte] — số byte để vẽ thanh tiến độ

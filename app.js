@@ -1,14 +1,13 @@
-// Giao diện và điều khiển. Dữ liệu người dùng (từ của tôi, mục đã duyệt) chỉ lưu trong máy.
+// Giao diện và điều khiển. Dữ liệu người dùng (từ của tôi) chỉ lưu trong máy.
 const $ = id => document.getElementById(id);
 const json = (k, d) => { try { return JSON.parse(store.get(k)) || d; } catch (e) { return d; } };
 // Tạo phần tử bằng textContent, không dùng innerHTML: nội dung dịch, chữ đọc từ ảnh không thể chèn mã vào trang
 function el(tag, props, ...kids) { const n = Object.assign(document.createElement(tag), props); n.append(...kids.filter(k => k != null && k !== '')); return n; }
 const link = (w, text) => el('a', { href: '#tra/' + encodeURIComponent(w) }, text);
 
-let mine = json('mine', []), verified = new Set(json('verified', []));
+let mine = json('mine', []);
 let maritime = [], general = null, lookup = Lookup.createLookup({});
 const rebuild = () => { lookup = Lookup.createLookup({ user: mine, maritime, general: general || {} }); };
-const isVer = e => e.verified || verified.has(e.en);
 const SRC = { user: 'Từ của tôi', general: 'Phổ thông' };
 
 /* ---------- Chuyển trang theo địa chỉ #..., nút Back của điện thoại dùng được ---------- */
@@ -35,13 +34,6 @@ function card(e) {
   if (e.note) c.append(el('p', {}, e.note));
   if (e.example) c.append(el('p', { className: 'sub', lang: 'en' }, e.example));
   const row = el('div', { className: 'row' });
-  if (e.src === 'maritime') {
-    if (isVer(e)) h.append(el('span', { className: 'tag' }, 'Đã duyệt'));
-    else {
-      h.append(el('span', { className: 'tag un' }, 'Chưa kiểm chứng'));
-      row.append(el('button', { onclick: () => { verified.add(e.en); store.set('verified', JSON.stringify([...verified])); const n = card(e); c.replaceWith(n); } }, 'Duyệt nghĩa này'));
-    }
-  }
   row.append(el('a', { className: 'btn', href: '#tu/' + encodeURIComponent(e.en) }, 'Sửa nghĩa'));
   c.append(row);
   return c;
@@ -58,7 +50,7 @@ function showWord(w) {
 }
 function showSearch(group) {
   const q = $('q').value.trim(), box = $('results');
-  if (!q) { // trang đầu: duyệt theo nhóm
+  if (!q) { // trang đầu: xem theo nhóm
     const inG = (e, g) => e.group === g || e.also === g, ab = maritime.filter(e => e.abbr).sort((a, b) => a.abbr.localeCompare(b.abbr));
     const chips = (kind, es) => el('div', { className: 'chips' }, ...[...new Set(es.map(e => e.group))].sort((a, b) => a.localeCompare(b, 'vi')).map(g => el('a', { href: '#tra//' + kind + encodeURIComponent(g) }, g)));
     if (group) {
@@ -192,18 +184,14 @@ function showMine() {
 
 /* ---------- Cài đặt ---------- */
 function showSettings() {
-  const left = maritime.filter(e => !isVer(e)).length;
-  $('verT').textContent = `${maritime.length} thuật ngữ, còn ${left} mục chưa duyệt.`;
-  $('verB').hidden = !left;
   showOffline();
 }
 // Bộ màu; thanh trạng thái điện thoại theo màu nền
 const barColor = () => { document.querySelector('meta[name=theme-color]').content = getComputedStyle(document.documentElement).getPropertyValue('--bg').trim(); };
 document.querySelectorAll('#themes input').forEach(e => { e.checked = e.value === (document.documentElement.dataset.theme || ''); e.onchange = () => { document.documentElement.dataset.theme = e.value; store.set('theme', e.value); barColor(); }; });
 barColor();
-$('verB').onclick = () => { $('q').value = ''; history.pushState(null, '', '#tra'); route(); $('results').replaceChildren(el('h2', {}, 'Chưa duyệt'), list(maritime.filter(e => !isVer(e)))); };
 $('exp').onclick = () => {
-  const a = el('a', { href: URL.createObjectURL(new Blob([JSON.stringify({ app: 'NaviDict', words: mine, verified: [...verified] }, null, 1)], { type: 'application/json' })), download: 'navidict-tu-cua-toi.json' });
+  const a = el('a', { href: URL.createObjectURL(new Blob([JSON.stringify({ app: 'NaviDict', words: mine }, null, 1)], { type: 'application/json' })), download: 'navidict-tu-cua-toi.json' });
   document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 5000);
 };
 $('imp').onchange = async e => {
@@ -212,7 +200,6 @@ $('imp').onchange = async e => {
   try {
     const d = JSON.parse(await f.text()), n = mine.length;
     mine = Lookup.mergeUser(mine, d.words);
-    if (Array.isArray(d.verified)) { const known = new Set(maritime.map(x => x.en)); d.verified.filter(x => known.has(x)).forEach(x => verified.add(x)); store.set('verified', JSON.stringify([...verified])); }
     saveMine(); showMine();
     $('bkMsg').textContent = `Đã nhập. Thêm ${mine.length - n} từ mới, hiện có ${mine.length} từ.`; $('bkMsg').className = '';
   } catch (err) { $('bkMsg').textContent = 'File này không phải bản sao lưu của NaviDict.'; $('bkMsg').className = 'err'; }
