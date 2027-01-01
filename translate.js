@@ -4,7 +4,8 @@
   const esc = s => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
   const unesc = s => s.replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&quot;/g, '"').replace(/&(#39|apos);/g, "'").replace(/&nbsp;/g, ' ').replace(/&amp;/g, '&');
   // "cảnh giới; người cảnh giới" → lấy nghĩa đầu để đặt vào câu
-  const firstSense = vi => vi.split(/[;,(]/)[0].trim();
+  // Tên có sẵn dấu phẩy (STCW, CIF) thì phẩy là một phần của tên, không cắt ở đó
+  const firstSense = (vi, en) => vi.split(en.includes(',') ? /[;(]/ : /[;,(]/)[0].trim();
 
   // Nối các dòng bị ngắt giữa câu (chép từ PDF hoặc đọc từ ảnh). Dòng trống và đầu mục thì giữ nguyên.
   function joinLines(text) {
@@ -31,11 +32,12 @@
     for (const h of hits) {
       const isAbbr = h.entry.abbr === h.text;
       // Viết tắt như GM, ECDIS để nguyên trong câu; C/O, 2/E thì đổi ra chức danh. Từ nhiều nghĩa (loose) chỉ liệt kê.
-      if (!h.entry.loose && (!isAbbr || h.text.includes('/'))) marks.push({ start: h.start, end: h.end, to: firstSense(h.entry.vi), term: h.entry });
+      if (!h.entry.loose && (!isAbbr || h.text.includes('/'))) marks.push({ start: h.start, end: h.end, to: firstSense(h.entry.vi, h.entry.en), term: h.entry });
     }
     // Văn bản quy định: "shall" là bắt buộc, không phải "sẽ"
     // "No person shall enter" là "không ai ĐƯỢC vào", dịch "phải" thì ngược nghĩa
     for (const m of line.matchAll(/\bshall(\s+not)?\b/gi)) {
+      if (marks.some(k => m.index < k.end && m.index + m[0].length > k.start)) continue; // đã nằm trong thuật ngữ người dùng tự thêm
       const before = line.slice(0, m.index).split(/[.;!?]\s/).pop();
       marks.push({ start: m.index, end: m.index + m[0].length, to: m[1] ? 'không được' : /\b(no|none|nobody|neither|nor|never)\b/i.test(before) ? 'được' : 'phải' });
     }

@@ -1,6 +1,6 @@
 // Service worker: lưu app vào máy để chạy offline.
 // Hai kho riêng: APP_VER (giao diện, nhẹ) và DATA_VER (mô hình dịch, đọc ảnh, từ điển, nặng). Cập nhật giao diện không phải tải lại kho nặng.
-importScripts('files.js?navidict-v14'); // số này phải trùng APP_VER: sw.js đổi nội dung thì iPhone mới chắc chắn nhận ra bản mới
+importScripts('files.js?navidict-v15'); // số này phải trùng APP_VER: sw.js đổi nội dung thì iPhone mới chắc chắn nhận ra bản mới
 
 self.addEventListener('install', e => {
   e.waitUntil(caches.open(APP_VER).then(c => c.addAll(APP_FILES.map(f => new Request(f, { cache: 'reload' })))).then(() => self.skipWaiting()));

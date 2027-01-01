@@ -260,14 +260,18 @@ $('ocrGo').onclick = () => { $('src').value = $('ocrT').value; location.hash = '
 
 /* ---------- Từ của tôi ---------- */
 const saveMine = () => { const ok = store.set('mine', JSON.stringify(mine)); rebuild(); return ok; };
+let editing = ''; // từ đang sửa: đổi cả chữ tiếng Anh thì bỏ mục cũ
 function fillForm(w) {
   const k = Lookup.norm(w), e = mine.find(x => Lookup.norm(x.en) === k) || maritime.find(x => Lookup.norm(x.en) === k) || { en: w };
+  editing = mine.includes(e) ? k : '';
   $('fEn').value = e.en; $('fVi').value = e.vi || ''; $('fAb').value = e.abbr || ''; $('fNo').value = e.note || ''; $('fMsg').textContent = '';
 }
+$('form').onreset = () => { editing = ''; };
 $('form').onsubmit = ev => {
   ev.preventDefault();
   const e = { en: $('fEn').value, vi: $('fVi').value, abbr: $('fAb').value, note: $('fNo').value };
   if (!Lookup.norm(e.en) || !e.vi.trim()) { $('fMsg').textContent = 'Cần có từ tiếng Anh và nghĩa tiếng Việt.'; $('fMsg').className = 'err'; return; }
+  if (editing && editing !== Lookup.norm(e.en)) mine = mine.filter(x => Lookup.norm(x.en) !== editing);
   mine = Lookup.mergeUser(mine, [e]);
   const ok = saveMine();
   ev.target.reset(); showMine();
@@ -302,8 +306,8 @@ $('imp').onchange = async e => {
   try {
     const d = JSON.parse(await f.text()), n = mine.length;
     mine = Lookup.mergeUser(mine, d.words);
-    saveMine(); showMine();
-    $('bkMsg').textContent = `Đã nhập. Thêm ${mine.length - n} từ mới, hiện có ${mine.length} từ.`; $('bkMsg').className = '';
+    const ok = saveMine(); showMine();
+    $('bkMsg').textContent = ok ? `Đã nhập. Thêm ${mine.length - n} từ mới, hiện có ${mine.length} từ.` : 'Máy hết chỗ lưu, các từ vừa nhập sẽ mất khi đóng app.'; $('bkMsg').className = ok ? '' : 'err';
   } catch (err) { $('bkMsg').textContent = 'File này không phải bản sao lưu của NaviDict.'; $('bkMsg').className = 'err'; }
 };
 
@@ -323,17 +327,28 @@ async function showOffline() {
   $('offB').hidden = !m.length || loading;
 }
 function bar(text, p, btn, fn) { $('bar').hidden = !text; $('barT').textContent = text || ''; $('barP').hidden = p == null; if (p != null) $('barP').value = p; $('barB').hidden = !btn; $('barB').textContent = btn || ''; $('barB').onclick = fn || null; }
+// Mở từ điển phổ thông ngay khi 3 file từ điển đã có trong máy, không chờ bộ dịch và bộ đọc ảnh tải xong
+let dictOn = false;
+const dictReady = rest => !rest.some(f => f[0].startsWith('./data/'));
+async function loadDict() {
+  if (dictOn) return;
+  dictOn = true;
+  const get = f => fetch(f).then(r => r.json());
+  try { extra = await get('data/extra.json'); english = await get('data/english.json'); } catch (e) { dictOn = false; }
+  try { general = await get('data/general.json'); rebuild(); if (!$('p-tra').hidden && $('q').value) route(); } catch (e) { dictOn = false; }
+}
 // Tải từng file, file nào xong thì giữ: rớt mạng giữa chừng, lần sau chỉ tải phần còn thiếu
 async function download() {
   if (loading || !('caches' in window)) return;
   loading = true;
   try {
     const todo = await missing();
+    if (dictReady(todo)) loadDict();
     if (!todo.length) return;
     if (!navigator.onLine) return bar('Chưa tải đủ dữ liệu offline. Cần có mạng để tải tiếp.');
     const c = await caches.open(DATA_VER);
     let done = TOTAL - todo.reduce((s, f) => s + f[1], 0);
-    for (const [f, size] of todo) {
+    for (const [i, [f, size]] of todo.entries()) {
       const r = await fetch(f, { cache: 'no-cache' });
       if (!r.ok) throw new Error(f);
       const rd = r.body.getReader(), parts = [];
@@ -347,6 +362,7 @@ async function download() {
       if (got !== size) throw new Error(f + ' tải thiếu');
       await c.put(f, new Response(new Blob(parts), { headers: { 'Content-Type': r.headers.get('Content-Type') || 'application/octet-stream' } }));
       done += size;
+      if (dictReady(todo.slice(i + 1))) loadDict();
     }
     bar('Đã sẵn sàng dùng offline.', null, 'Đóng', () => bar(''));
   } catch (e) {
@@ -365,9 +381,7 @@ gateStart(async () => {
   if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => {}); // xin trình duyệt đừng tự xóa dữ liệu
   await download();
   addEventListener('online', download);
-  const get = f => fetch(f).then(r => r.json());
-  try { extra = await get('data/extra.json'); english = await get('data/english.json'); } catch (e) {}
-  try { general = await get('data/general.json'); rebuild(); if (!$('p-tra').hidden && $('q').value) route(); } catch (e) {}
+  loadDict();
 });
 if ('serviceWorker' in navigator) {
   const had = !!navigator.serviceWorker.controller;

@@ -172,6 +172,13 @@ check('dạng bất quy tắc dẫn về từ gốc', () => {
   assert.deepStrictEqual(l.exact('went').map(e => e.en), ['went', 'go']);
 });
 
+check('dịch: tên có dấu phẩy giữ trọn, cụm tự thêm có "shall" không chồng thẻ', () => {
+  const T = require('./translate.js'), m = JSON.parse(fs.readFileSync('data/maritime.json', 'utf8'));
+  const a = createLookup({ maritime: m }), b = createLookup({ user: [{ en: 'shall not enter', vi: 'cấm vào' }], maritime: m });
+  assert.ok(T.mark('Sold on cost, insurance and freight terms.', a.findTerms).marks.some(k => k.to === 'tiền hàng, bảo hiểm và cước'));
+  assert.strictEqual(T.mark('No person shall not enter.', b.findTerms).html, 'No person <b id="0">shall not enter</b>.');
+  assert.ok(!m.some(e => (e.more || []).includes(e.vi) || /ballast|dưới ki /i.test([e.vi, e.example_vi, ...(e.ph || []).map(p => p[1])].join(' '))));
+});
 check('ngữ pháp: mục nào cũng có cấu trúc, cách dùng, đủ hai loại ví dụ kèm nghĩa', () => {
   const all = JSON.parse(fs.readFileSync('data/grammar.json', 'utf8')).flatMap(g => g.items);
   assert.strictEqual(new Set(all.map(x => x.id)).size, all.length);
