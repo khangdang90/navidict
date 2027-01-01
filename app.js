@@ -256,6 +256,8 @@ function showSettings() {
 // Bộ màu; thanh trạng thái điện thoại theo màu nền
 const barColor = () => { document.querySelector('meta[name=theme-color]').content = getComputedStyle(document.documentElement).getPropertyValue('--bg').trim(); };
 document.querySelectorAll('#themes input').forEach(e => { e.checked = e.value === (document.documentElement.dataset.theme || ''); e.onchange = () => { document.documentElement.dataset.theme = e.value; store.set('theme', e.value); barColor(); }; });
+$('glass').checked = !document.documentElement.classList.contains('noglass');
+$('glass').onchange = e => { document.documentElement.classList.toggle('noglass', !e.target.checked); store.set('glass', e.target.checked ? 'on' : 'off'); };
 barColor();
 $('exp').onclick = () => {
   const a = el('a', { href: URL.createObjectURL(new Blob([JSON.stringify({ app: 'NaviDict', words: mine }, null, 1)], { type: 'application/json' })), download: 'navidict-tu-cua-toi.json' });

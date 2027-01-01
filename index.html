@@ -10,7 +10,7 @@
 <link rel="icon" href="icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="icon-180.png">
 <link rel="stylesheet" href="style.css">
-<script>try { document.documentElement.dataset.theme = localStorage.getItem('navidict.theme') || ''; } catch (e) {}</script>
+<script>try { document.documentElement.dataset.theme = localStorage.getItem('navidict.theme') || ''; document.documentElement.classList.toggle('noglass', localStorage.getItem('navidict.glass') === 'off'); } catch (e) {}</script>
 </head>
 <body class="locked">
 
@@ -108,6 +108,7 @@
 
   <section id="p-caidat" hidden>
     <h1>Cài đặt</h1>
+    <div class="card"><h2>Giao diện</h2><label class="sw"><input id="glass" type="checkbox" role="switch"><i></i>Hiệu ứng kính</label></div>
     <div class="card"><h2>Dữ liệu offline</h2><p id="offT"></p><div class="row"><button id="offB">Tải dữ liệu</button></div></div>
     <div class="card" id="ownerBox" hidden><h2>Chủ app</h2><div class="row"><button id="userCount"></button><button id="sheetEdit" hidden>Đổi link danh sách</button></div></div>
     <div class="card"><h2>Nguồn dữ liệu</h2><p>Từ điển phổ thông: Wiktionary tiếng Việt qua kaikki.org (CC BY-SA 4.0). Giải nghĩa Anh – Anh: WordNet 3.1, © 2011 Princeton University (<a href="data/WORDNET-LICENSE.txt">giấy phép</a>). Bộ dịch: Mozilla Firefox Translations (MPL 2.0). Đọc ảnh: Tesseract (Apache 2.0). PDF: pdf.js (Apache 2.0).</p></div>
